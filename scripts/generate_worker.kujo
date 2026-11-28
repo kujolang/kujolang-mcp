@@ -1,6 +1,6 @@
 # Generate the Cloudflare Worker from the generic framework adapter and the
 # reviewed catalog. This file is intentionally Kujo-authored.
-from src.catalog import load_catalog
+from src.catalog import load_catalog, catalog_search_rules
 from src.quickstarts import quickstart_documents
 from src.protocol import SERVER_VERSION, handle_jsonrpc
 from src.registry import list_tools, list_resources, list_prompts, read_resource, get_prompt, call_tool, recovery_examples, catalog_item_aliases
@@ -26,6 +26,7 @@ if starts_with(output_path, "/") == false { output_path = path_join(os_getcwd(),
 assert(file_exists(template_path), "Cloudflare Worker template not found: " + template_path)
 catalog := load_catalog(catalog_path)
 catalog["server_version"] := SERVER_VERSION
+catalog["search_rules"] := catalog_search_rules()
 resources := {}
 for resource in list_resources() { resources[resource["uri"]] := read_resource(catalog, resource["uri"])["contents"] }
 installations := {}
@@ -51,6 +52,19 @@ assert(index_of(template, "export default {async fetch(request){") >= 0, "Worker
 assert(index_of(template, "  const result=handle(p);") >= 0, "Worker dispatch changed")
 assert(index_of(template, "  if(request.headers.has('origin'))") >= 0, "Worker analytics route hook changed")
 worker := replace(template, "__KUJO_MCP_DATA__", to_json(catalog))
+# Keep the vendored template pinned and replace only its catalog-specific ranker.
+func replace_section(source, opening, closing, replacement) {
+    assert(index_of(source, opening) >= 0 && index_of(source, closing) > index_of(source, opening), "Worker search hook changed")
+    start := index_of(source, opening)
+    end := index_of(source, closing)
+    return substring(source, 0, start) + replacement + "\n" + substring(source, end, len(source))
+}
+
+worker = replace_section(worker, "const terms = ", "const publicItem = ", "")
+worker = replace_section(worker, "const search = ", "const list = ", read_file("src/cloudflare/catalog-search.js"))
+webops_hook := "const query=q.value||'webops',capabilities=search('webops '+query,'','',limit.value,'webops-');return good({query,capabilities,returned:capabilities.length});"
+assert(index_of(template, webops_hook) >= 0, "Worker WebOps hook changed")
+worker = replace(worker, webops_hook, "return good(webopsCapabilities(q.value,limit.value));")
 assert(index_of(template, "const tool = (name,a) => {") >= 0, "Worker tool hook changed")
 worker = replace(worker, "const tool = (name,a) => {", "const baseTool = (name,a) => {")
 assert(index_of(template, "if(extra)return bad(") >= 0, "Worker argument validation hook changed")

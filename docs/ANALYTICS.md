@@ -174,3 +174,11 @@ outside that breakdown. Old errors cannot be reclassified. Requests rejected ups
 of the Worker are unavailable. No error messages, arguments, or original headers are
 stored. Date/group filters apply to these totals. Clear tool, topic and revision filters
 to see them in the dashboard.
+
+## WebOps browse and topical searches
+
+WebOps browse calls still count as tool activity. Successful calls with
+`mode: "browse"` do not enter search-topic or empty-search counters. Topical queries
+with no matching results count as empty, even when the response suggests browsing.
+Historical windows include the earlier behavior, including general WebOps responses.
+Compare empty rates across this change with the different coverage in mind.

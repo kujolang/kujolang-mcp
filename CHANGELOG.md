@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Rank catalog search and recommendations with whole-word evidence and reviewed synonyms. Keep WebOps browsing separate from topical results.
+
 - Add actionable lookup, search and recommendation recovery with bounded error attribution.
 - Add the read-only quickstart tool and resources for agent approvals, deterministic Eval and WebOps review.
 

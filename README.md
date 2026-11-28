@@ -24,7 +24,7 @@ The public URL is `https://mcp.kujolang.ai/mcp` and health is `https://mcp.kujol
 - Receive small deterministic stack recommendations for concrete work.
 - Get a reviewed first-run recipe with setup and a smoke check.
 - Inspect default, grouped, and complete installer profiles without executing them.
-- Discover WebOps capabilities without unrelated search results consuming the result limit.
+- Browse WebOps capabilities or search their catalog for a specific topic.
 
 All eight tools are read-only, deterministic, and idempotent. There is no write tool, arbitrary URL fetcher, filesystem-path input, shell input, package installer, deployment action, or secret-reading capability.
 
@@ -129,6 +129,10 @@ Review the returned steps and run them in a fresh local workspace.
 Catalog lookup accepts an exact slug, title, or unambiguous URL recorded in the bundled
 catalog. A miss returns candidate slugs and a search fallback. Search and recommendation
 validation errors include retry examples. Successful empty responses include a suggested next call.
+Search and stack recommendations rank matching catalog names and whole words, including
+reviewed synonyms for common tasks. For `list_webops_capabilities`, omit `query` to
+browse. A specific topic gets only topical matches. If there are none, the result
+has `returned: 0` and suggests a separate browse call.
 
 ## Repository layout
 

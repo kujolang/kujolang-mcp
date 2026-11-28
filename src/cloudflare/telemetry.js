@@ -37,7 +37,7 @@ function analyticsRows(p, result, elapsed) {
       analyticsErrorReasons.has(data?.code) ? data.code : 'invalid_arguments';
     rows.push(['tool_error_reason',tool + '/' + reason]);
   }
-  if (analyticsSearchTools.has(tool)) {
+  if (analyticsSearchTools.has(tool) && data?.mode !== 'browse') {
     // Classification is local and transient; only a fixed category survives.
     const raw = p.params?.arguments?.query ?? p.params?.arguments?.task ?? '';
     const text = typeof raw === 'string' ? raw.slice(0,1000) : '';
@@ -91,7 +91,7 @@ function analyticsRecord(request, env, ctx, p, result, elapsed, transportRejecti
     }
     if (p.method === 'tools/call') {
       const pick = dimension => rows.find(([d])=>d===dimension)?.[1];
-      const detail = [day,pick('tool'),pick('topic') || (analyticsSearchTools.has(pick('tool'))?'unclassified':'not_applicable'),pick('outcome'),pick('latency'),DATA.source.snapshot_sha256,pick('item')||'',pick('profile')||'',pick('results')||'not_applicable'];
+      const detail = [day,pick('tool'),pick('topic') || 'not_applicable',pick('outcome'),pick('latency'),DATA.source.snapshot_sha256,pick('item')||'',pick('profile')||'',pick('results')||'not_applicable'];
       writes.push(env.ANALYTICS_DB.prepare('INSERT INTO daily_details(day,tool,topic,outcome,latency,revision,item,profile,results,count) VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(day,tool,topic,outcome,latency,revision,item,profile,results) DO UPDATE SET count=count+1').bind(...detail));
     }
     const [client,source]=analyticsClient(request,p);

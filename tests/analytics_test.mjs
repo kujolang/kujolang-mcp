@@ -48,6 +48,17 @@ writes.length=0;await rpc('',{}, {},env,'tools/list');assert(metric('discovery',
 writes.length=0;await rpc('get_catalog_item',{slug:'kujo'},{'mcp-protocol-version':'PRIVATE-VERSION'});
 assert(metric('transport_rejection','protocol_version'));assert(!metric('calls','tool'));assert(!JSON.stringify(writes).includes('PRIVATE'));
 writes.length=0;await rpc('get_catalog_item',{slug:'kujo'},{'mcp-protocol-version':'PRIVATE-VERSION','x-kujo-telemetry':'off'});assert.equal(writes.length,0);
+writes.length=0;
+const browsing=await rpc('list_webops_capabilities',{limit:3});
+assert.equal(browsing.result.structuredContent.mode,'browse');
+assert(metric('tool','list_webops_capabilities'));
+assert(!metric('search_outcome','nonempty'));
+assert(writes.some(row=>row.sql.includes('INSERT INTO daily_details')&&row.values[2]==='not_applicable'));
+writes.length=0;
+const miss=await rpc('list_webops_capabilities',{query:'webops xylophonometric'});
+assert.equal(miss.result.structuredContent.mode,'search');
+assert.equal(miss.result.structuredContent.returned,0);
+assert(metric('search_outcome','empty'));
 const failed={...env,ANALYTICS_DB:{...db,batch(){return Promise.reject(Error('PRIVATE-FAILURE'));}}};
 assert.equal((await rpc('get_catalog_item',{slug:'kujo'},{},failed)).result.structuredContent.slug,'kujo');
 const throws={...env,ANALYTICS_DB:{prepare(){throw Error('PRIVATE-FAILURE');}}};

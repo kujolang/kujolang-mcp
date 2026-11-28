@@ -1,6 +1,6 @@
 from src.quickstarts import quickstart_documents, quickstart_uris
 from src.json_numbers import json_integer
-from src.catalog import has_field, catalog_summary, list_catalog_items, find_catalog_item, find_catalog_url, search_catalog, search_catalog_prefix
+from src.catalog import has_field, catalog_summary, list_catalog_items, find_catalog_item, find_catalog_url, search_catalog, webops_capabilities
 
 func string_schema(description, values, maximum) {
     schema := {"type": "string", "description": description}
@@ -86,7 +86,7 @@ export func list_tools() {
             "name": "list_webops_capabilities", "title": "List WebOps Capabilities",
             "description": "List Kujo WebOps skills and workflows for accessibility, AI-search visibility, analytics, content, indexation, links, reporting, schema, SEO, and performance.",
             "inputSchema": object_schema("WebOps catalog", {
-                "query": string_schema("Optional WebOps need", null, 512),
+                "query": string_schema("Optional WebOps topic. Omit to browse the full collection.", null, 512),
                 "limit": integer_schema("Maximum results", 1, 100)
             }, []),
             "annotations": read_only_annotations("List WebOps Capabilities")
@@ -237,10 +237,7 @@ func base_call_tool(catalog, name, arguments) {
         limit := int_arg(arguments, "limit", 50, 1, 100)
         if !query["ok"] { return tool_error(query["error"]) }
         if !limit["ok"] { return tool_error(limit["error"]) }
-        search_text := query["value"]
-        if search_text == "" { search_text = "webops" }
-        results := search_catalog_prefix(catalog, "webops " + search_text, "", "", "webops-", limit["value"])
-        return tool_success({"query": search_text, "capabilities": results, "returned": len(results)})
+        return tool_success(webops_capabilities(catalog, query["value"], limit["value"]))
     }
 
     return {"ok": false, "error": "Tool not found: " + name}

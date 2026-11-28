@@ -99,9 +99,14 @@ export func validate_catalog(parsed) {
         if kind == "project" { projects = projects + 1 }
         if kind == "skill" { skills = skills + 1 }
         if kind == "workflow" { workflows = workflows + 1 }
+        tags := ""
+        if has_field(item, "tags") && type(item["tags"]) == "array" { tags = join(item["tags"], " ") }
         search_index = push(search_index, {
-            "search": item_search_text(item),
-            "identity": normalized(item["title"] + " " + item["slug"]),
+            "identity": word_field(item["title"] + " " + item["slug"]),
+            "metadata": word_field(item["category"] + " " + tags + " " + item["keywords"]),
+            "prose": word_field(item["description"] + " " + item["launch_story"]),
+            "slug_words": search_phrase(item["slug"]),
+            "title_words": search_phrase(item["title"]),
             "slug": normalized(item["slug"]),
             "title": normalized(item["title"])
         })
@@ -126,18 +131,36 @@ func normalized(value) {
     return regex_replace(text, "\\s+", " ")
 }
 
-func item_search_text(item) {
-    tags := ""
-    if has_field(item, "tags") && type(item["tags"]) == "array" { tags = join(item["tags"], " ") }
-    return normalized(item["slug"] + " " + item["title"] + " " + item["description"] + " " + item["category"] + " " + tags + " " + item["keywords"] + " " + item["launch_story"])
+export func catalog_search_rules() {
+    return {
+        "stop": ["a", "an", "and", "are", "asks", "before", "by", "can", "find", "for", "from", "give", "gives", "help", "i", "in", "is", "me", "my", "need", "of", "on", "or", "our", "set", "that", "the", "then", "to", "up", "use", "want", "what", "which", "with", "would"],
+        "scope": ["agent", "kujo", "local", "skill", "tool", "workflow", "webops"],
+        "webops_scope": ["audit", "check", "investigate", "page", "review", "site", "track", "web", "website"],
+        "weights": {"exact": 1000, "identity": 10, "metadata": 4, "prose": 2, "coverage": 7, "context": 2},
+        "invariant": ["analytics", "css", "devops", "https", "news", "ops", "webops"],
+        "aliases": {"accesibility": "accessibility", "indexing": "indexation", "indexability": "indexation", "vectorstore": "rag"},
+        "phrases": [["vector store", "rag"]],
+        "webops_phrases": [["core web vital", "performance"], ["screen reader", "accessibility"], ["robot txt", "crawlability"]],
+        "webops_aliases": {"sitemap": "indexation"}
+    }
 }
 
-func is_stop_term(term) {
-    for stop in ["a", "an", "and", "for", "from", "in", "of", "on", "or", "the", "to", "with"] {
-        if term == stop { return true }
-    }
-    return false
+SEARCH_RULES := catalog_search_rules()
+
+func singular(word) {
+    if len(word) <= 3 || ends_with(word, "s") == false || index_of(SEARCH_RULES["invariant"], word) >= 0 || ends_with(word, "ss") || ends_with(word, "us") || ends_with(word, "is") { return word }
+    if len(word) > 4 && ends_with(word, "ies") { return substring(word, 0, len(word) - 3) + "y" }
+    return substring(word, 0, len(word) - 1)
 }
+
+func search_phrase(text) {
+    words := split(trim(regex_replace(to_lower(text), "[^\\p{L}\\p{N}]+", " ")), " ")
+    normalized_words := []
+    for word in words { normalized_words = push(normalized_words, singular(word)) }
+    return join(normalized_words, " ")
+}
+
+func word_field(text) { return " " + search_phrase(text) + " " }
 
 func matches_filter(item, kind, category) {
     if kind != "" && to_lower(item["kind"]) != to_lower(kind) { return false }
@@ -195,18 +218,36 @@ export func find_catalog_url(catalog, url) {
     return null
 }
 
-func bounded_unique_terms(query) {
-    output := []
-    for term in split(normalized(query), " ") {
-        if len(term) < 2 || is_stop_term(term) || index_of(output, term) >= 0 { continue }
-        output = push(output, term)
-        if len(output) >= 24 { break }
+func bounded_unique_terms(phrase, webops) {
+    all_terms := []
+    topical := []
+    context := []
+    expanded := " " + phrase + " "
+    for pair in SEARCH_RULES["phrases"] { expanded = replace(expanded, " " + pair[0] + " ", " " + pair[1] + " ") }
+    if webops {
+        for pair in SEARCH_RULES["webops_phrases"] { expanded = replace(expanded, " " + pair[0] + " ", " " + pair[1] + " ") }
     }
-    return output
+    for word in split(expanded, " ") {
+        term := word
+        if has_field(SEARCH_RULES["aliases"], word) { term = SEARCH_RULES["aliases"][word] }
+        if webops && has_field(SEARCH_RULES["webops_aliases"], term) { term = SEARCH_RULES["webops_aliases"][term] }
+        if len(term) < 2 || index_of(SEARCH_RULES["stop"], term) >= 0 || index_of(all_terms, term) >= 0 { continue }
+        all_terms = push(all_terms, term)
+        if index_of(SEARCH_RULES["scope"], term) < 0 && (!webops || index_of(SEARCH_RULES["webops_scope"], term) < 0) {
+            topical = push(topical, term)
+        } else if !webops {
+            context = push(context, " " + term + " ")
+        }
+        if len(all_terms) >= 24 { break }
+    }
+    if webops || len(topical) > 0 { return {"terms": topical, "context": context} }
+    return {"terms": all_terms, "context": []}
 }
 
 func search_catalog_internal(catalog, query, kind, category, slug_prefix, limit) {
-    terms := bounded_unique_terms(query)
+    phrase := search_phrase(query)
+    plan := bounded_unique_terms(phrase, slug_prefix == "webops-")
+    weights := SEARCH_RULES["weights"]
     scored := []
     idx := 0
     while idx < len(catalog["items"]) {
@@ -215,16 +256,26 @@ func search_catalog_internal(catalog, query, kind, category, slug_prefix, limit)
         idx = idx + 1
         if matches_filter(item, kind, category) == false { continue }
         if slug_prefix != "" && starts_with(item["slug"], slug_prefix) == false { continue }
-        haystack := search_entry["search"]
         score := 0
         matched_terms := []
-        for term in terms {
-            if index_of(haystack, term) >= 0 {
-                score = score + 1
+        for term in plan["terms"] {
+            word := " " + term + " "
+            weight := 0
+            if index_of(search_entry["identity"], word) >= 0 { weight = weights["identity"] }
+            else if index_of(search_entry["metadata"], word) >= 0 { weight = weights["metadata"] }
+            else if index_of(search_entry["prose"], word) >= 0 { weight = weights["prose"] }
+            if weight > 0 {
+                score = score + weight + weights["coverage"]
                 matched_terms = push(matched_terms, term)
-                if index_of(search_entry["identity"], term) >= 0 { score = score + 2 }
             }
         }
+        if score > 0 {
+            # Generic scope words can refine a topical match, but cannot create one.
+            for word in plan["context"] {
+                if index_of(search_entry["identity"], word) >= 0 || index_of(search_entry["prose"], word) >= 0 { score = score + weights["context"] }
+            }
+        }
+        if phrase != "" && (search_entry["slug_words"] == phrase || search_entry["title_words"] == phrase) { score = score + weights["exact"] }
         if score > 0 {
             # Keep only the best K candidates. Strict comparison retains source-order ties.
             if len(scored) == limit && score <= scored[len(scored) - 1]["score"] { continue }
@@ -252,6 +303,25 @@ export func search_catalog(catalog, query, kind, category, limit) {
 
 export func search_catalog_prefix(catalog, query, kind, category, slug_prefix, limit) {
     return search_catalog_internal(catalog, query, kind, category, slug_prefix, limit)
+}
+
+export func webops_capabilities(catalog, query, limit) {
+    if query == "" || search_phrase(query) == "webops" {
+        results := []
+        for item in catalog["items"] {
+            if starts_with(item["slug"], "webops-") == false { continue }
+            results = push(results, {"score": 0, "matched_terms": [], "item": public_item(item)})
+            if len(results) >= limit { break }
+        }
+        if query == "" { query = "webops" }
+        return {"query": query, "mode": "browse", "capabilities": results, "returned": len(results)}
+    }
+    results := search_catalog_prefix(catalog, query, "", "", "webops-", limit)
+    data := {"query": query, "mode": "search", "capabilities": results, "returned": len(results)}
+    if len(results) == 0 {
+        data["recovery"] := {"tool": "list_webops_capabilities", "arguments": {"limit": limit}, "message": "Try a more specific topic or browse all WebOps capabilities."}
+    }
+    return data
 }
 
 export func catalog_summary(catalog) {

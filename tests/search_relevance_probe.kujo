@@ -1,0 +1,9 @@
+from src.catalog import load_catalog
+from src.protocol import handle_jsonrpc
+
+# Evaluate the same JSON-RPC requests as the Worker test after one catalog load.
+catalog := load_catalog("data/catalog.json")
+requests := parse_json(read_file(args()[0]))
+replies := []
+for request in requests { replies = push(replies, handle_jsonrpc(catalog, request)) }
+print(to_json(replies))

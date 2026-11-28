@@ -73,6 +73,7 @@ jobs:
           git diff --exit-code -- dist/worker.js dist/worker.js.sha256 dist/parity-fixtures.json dist/generation.json
           node --check dist/worker.js
           node tests/worker_contract_test.mjs
+          node tests/search_relevance_test.mjs
           node tests/analytics_test.mjs
           node tests/dashboard_test.mjs
           node tests/history_test.mjs
