@@ -27,3 +27,30 @@ assert.throws(()=>db.prepare("INSERT INTO daily_clients VALUES('2026-10-23','PRI
 console.log('Client allowlist, sources, unknowns, spoofable labels, no session linkage, privacy canaries and opt-outs passed');
 
 for(const [ua,client] of [['codex_cli_rs/1.0 (Mac OS; PRIVATE-OS)','codex'],['claude-code/2.0 (cli)','claude_code'],['claude-cli/2.0 (external, cli)','claude_code']])assert.equal((await call('tools/call',null,ua))[0].client,client);
+
+// Original counters still work before migration, and migrated writes reconcile in the same transaction.
+async function attributedCall(method,params,headers={}){
+ const response=await worker.fetch(new Request('https://mcp.kujolang.ai/mcp',{
+  method:'POST',headers:{'content-type':'application/json',...headers},
+  body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})
+ }),env,{waitUntil(p){pending.push(p);}});
+ await Promise.all(pending.splice(0));
+ return response.json();
+}
+const missing={name:'get_catalog_item',arguments:{}};
+assert.equal((await attributedCall('tools/call',missing)).result.structuredContent.code,'missing_argument');
+const count=(dimension,value)=>db.prepare('SELECT COALESCE(SUM(count),0) AS n FROM daily_metrics WHERE dimension=? AND value=?').get(dimension,value).n;
+assert.equal(count('outcome','tool_error'),1);
+assert.equal(count('tool_error_reason','get_catalog_item/missing_argument'),0);
+db.exec(await readFile('migrations/0004_error_attribution.sql','utf8'));
+await attributedCall('tools/call',missing);
+await attributedCall('tools/call',{name:'private-tool-name'});
+await attributedCall('tools/list',{});
+await attributedCall('tools/call',missing,{'mcp-protocol-version':'private-version'});
+assert.equal(count('outcome','tool_error'),2);
+assert.equal(count('outcome','protocol_error'),1);
+assert.equal(count('tool_error_reason','get_catalog_item/missing_argument'),1);
+assert.equal(count('tool_error_reason','unknown/unknown_tool'),1);
+assert.equal(count('discovery','tools/list/success'),1);
+assert.equal(count('transport_rejection','protocol_version'),1);
+assert(!JSON.stringify(db.prepare('SELECT * FROM daily_metrics').all()).includes('private-'));

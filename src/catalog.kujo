@@ -183,6 +183,18 @@ export func find_catalog_item(catalog, slug) {
     return null
 }
 
+export func find_catalog_url(catalog, url) {
+    item := null
+    for candidate in catalog["items"] {
+        if candidate["github_url"] == url || candidate["website_url"] == url {
+            if item != null { return null }
+            item = candidate
+        }
+    }
+    if item != null { return public_item(item) }
+    return null
+}
+
 func bounded_unique_terms(query) {
     output := []
     for term in split(normalized(query), " ") {

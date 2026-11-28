@@ -11,7 +11,9 @@ buckets, dispatch-time buckets and catalog revision. Historical totals are separ
 The detailed-analytics upgrade also records aggregate combinations of tool, topic, outcome,
 latency bucket, revision, public item/profile and result-count bucket for each UTC day.
 These are incremented counts, not individual event records. Topics are classified with local
-rules; query text is discarded. Unknown item names are recorded only as "unknown".
+rules; query text is discarded. Unknown item names are recorded only as "unknown". Fixed tool error reason codes,
+transport rejection stages and discovery outcomes are also counted separately.
+Reason coverage begins with the error-attribution migration and Worker release.
 
 No raw queries, prompts, request/response bodies, IP addresses (including hashes), user-agent
 strings, raw client names or versions, request IDs, credentials, cookies or persistent identifiers are
@@ -23,7 +25,9 @@ individual request timestamps. The dashboard has no external assets or browser s
 
 Send `X-Kujo-Telemetry: off`, `DNT: 1`, or `Sec-GPC: 1` to exclude a request.
 Our production verification requests use the opt-out header. Health checks, notifications,
-pings, discovery, dashboard visits and requests rejected before RPC dispatch are not counted.
+pings and dashboard visits are excluded. The Worker counts bounded pre-dispatch
+rejections on its MCP paths and discovery activity separately from tool attempts.
+Requests blocked upstream of the Worker are outside application coverage.
 Unmarked automated clients cannot be distinguished from other usage without tracking them.
 The native server does not collect these counters.
 

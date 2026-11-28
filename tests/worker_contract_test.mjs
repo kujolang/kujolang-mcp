@@ -17,6 +17,22 @@ for(const profile of Object.keys(catalog.installation.profile_commands)){const p
 const overview=await request('tools/call',{name:'get_kujo_overview',arguments:{}});assert.equal(overview.result.structuredContent.runtime_version,catalog.items.find(i=>i.slug==='kujo').version);assert.equal(overview.result.structuredContent.runtime_version,native('tools/call',{name:'get_kujo_overview',arguments:{}}).result.structuredContent.runtime_version);
 const list=await request('tools/list',{});assert.equal(list.result.tools.length,7);assert.ok(list.result.tools.every(t=>t.annotations.readOnlyHint&&!t.annotations.destructiveHint));
 for(const [name,args] of [['search_kujo_catalog',{query:'x'.repeat(513)}],['get_installation',{profile:'unknown'}],['get_catalog_item',{slug:'missing'}],['get_kujo_overview',{unexpected:true}]])assert.equal((await request('tools/call',{name,arguments:args})).result.isError,true);
+for(const [name,args,code] of [
+ ['get_catalog_item',{slug:'https://github.com/kujolang/agents-sdk'}],
+ ['get_catalog_item',{slug:'agents-sdk-missing'},'catalog_item_not_found'],
+ ['get_catalog_item',{},'missing_argument'],
+ ['search_kujo_catalog',{query:'mcp',kind:'projects'},'invalid_arguments'],
+ ['search_kujo_catalog',{query:'mcp',category:'missing-category'}],
+ ['recommend_kujo_stack',{query:'agent'},'invalid_arguments'],
+ ['recommend_kujo_stack',{task:'xylophonometric'}]
+]){
+ const params={name,arguments:args};
+ const actual=(await request('tools/call',params)).result;
+ assert.deepEqual(actual.structuredContent,native('tools/call',params).result.structuredContent);
+ assert.equal(actual.structuredContent.code,code);
+ if(!code&&name==='get_catalog_item')assert.equal(actual.structuredContent.slug,'agents-sdk');
+ if(!code&&name!=='get_catalog_item')assert(actual.structuredContent.recovery);
+}
 assert.equal((await worker.fetch(new Request('https://invalid.example/mcp'))).status,403);
 assert.equal((await worker.fetch(new Request('https://mcp.kujolang.ai/mcp'))).status,405);
 assert.equal((await worker.fetch(new Request('https://mcp.kujolang.ai/mcp',{method:'POST',body:'x'}))).status,415);

@@ -42,8 +42,19 @@ async function load(){const generation=++requestGeneration;clear();el('status').
   const metrics=[['Tool calls',t=>count(t,'calls','tool')],['Initializations (not people)',t=>detailed?null:count(t,'calls','initialize')],['Empty search rate',t=>search(t)?100*count(t,'search_outcome','empty')/search(t):null],['Protocol / tool errors',t=>count(t,'outcome','protocol_error')+count(t,'outcome','tool_error')]];
   el('summary').replaceChildren();for(const [label,fn] of metrics){const a=document.createElement('article'),v=fn(nowTotals),p=fn(oldTotals),rate=label==='Empty search rate';a.append(node('h2',label));const n=node('div',v===null?'—':rate?v.toFixed(1)+'%':number(v));n.className='number';a.append(n);if(compare){const c=node('p',partial?'Previous period lacks full coverage':p===null||v===null?'No comparable observations':rate?(v-p).toFixed(1)+' percentage points vs previous':p===0?(v?'New activity; previous count 0':'No activity in either period'):((v-p)/p*100).toFixed(1)+'% vs previous');c.className='comparison';a.append(c);}el('summary').append(a);}
   el('coverage').textContent=q.from+' through '+q.to+' UTC · '+(detailed?'Filtered detailed counters':'All retained totals')+' · earliest recorded totals '+(info.first_day||'none')+' · detailed collection started '+(info.state.details_since||'unknown')+(compare?' · previous '+previous.from+' through '+previous.to:'')+'. Missing days may reflect no traffic or collection gaps; today and the first collection day are partial.';
+  const empty=count(nowTotals,'search_outcome','empty'),valid=search(nowTotals);
+  el('summary').children[2].append(node('p',number(empty)+' empty of '+number(valid)+' valid search-like calls'));
   const entries=timeSeries(rows,q,detailed);const exact=document.createElement('details');exact.append(node('summary','Exact period counts'),table(entries));el('daily').replaceChildren();if(entries.length<=400)el('daily').append(chart(entries,'Tool calls by '+q.group));else el('daily').append(node('p','Choose week or month grouping to chart this long range.'));el('daily').append(exact);
   el('breakdowns').replaceChildren();for(const [dimension,title] of [['tool','MCP tools'],['topic','Search topics'],['item','Requested catalog items'],['profile','Installation profiles'],['outcome','Outcomes'],['results','Result counts'],['latency','Dispatch latency'],['revision','Catalog revisions']]){const a=document.createElement('article');a.append(node('h2',title));const entries=Object.entries(nowTotals[dimension]||{}).sort((a,b)=>b[1]-a[1]);if(entries.length){if(['tool','topic','outcome'].includes(dimension))a.append(chart(entries.slice(0,8),title+' top eight in table order.'));a.append(table(entries));}else a.append(node('p','No recorded activity.'));el('breakdowns').append(a);}
+  if (!detailed) {
+    for (const [dimension,title] of [['tool_error_reason','Tool call error reasons'],['transport_rejection','MCP transport rejections'],['discovery','MCP discovery']]) {
+      const panel=node('article');
+      panel.append(node('h2',title),node('p','Collection started '+(info.state.error_reasons_since||'after migration 0004 is applied')+'.'));
+      const values=Object.entries(nowTotals[dimension]||{}).sort((a,b)=>b[1]-a[1]);
+      panel.append(values.length?table(values):node('p','No recorded activity.'));
+      el('breakdowns').append(panel);
+    }
+  }
   detailTables(detailed?rows:detailRows);
   const clientLabels={codex:'Codex',claude_code:'Claude Code',claude_duet:'Claude Duet',grok_bot:'Grok Bot',muse:'Muse',pi:'Pi',commandcode:'CommandCode',other:'Other',unknown:'Unknown'};
   const clients=el('clients');clients.replaceChildren();clients.append(node('p','Collection started '+(info.state.clients_since||'unknown')+'. Dates and tool/topic/revision filters apply. Earlier traffic has no client attribution. Names are self-reported and unverified; counts are not unique people.'));

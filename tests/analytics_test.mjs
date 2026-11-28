@@ -28,12 +28,26 @@ assert(metric('topic','installation'));assert(metric('tool','search_kujo_catalog
 assert(!JSON.stringify(writes).includes('PRIVATE'));
 assert(writes.every(x=>x.values.length===3||x.values.length===9||x.values.length===8));
 for(const [header,value] of [['x-kujo-telemetry','off'],['dnt','1'],['sec-gpc','1']]){writes.length=0;await rpc('get_kujo_overview',{}, {[header]:value});assert.equal(writes.length,0);}
-writes.length=0;await rpc('get_catalog_item',{slug:'PRIVATE-ITEM'});assert(metric('item','unknown'));assert(!JSON.stringify(writes).includes('PRIVATE'));
+writes.length=0;await rpc('get_catalog_item',{slug:'PRIVATE-ITEM'});assert(metric('item','unknown'));assert(metric('tool_error_reason','get_catalog_item/catalog_item_not_found'));assert(!JSON.stringify(writes).includes('PRIVATE'));
 writes.length=0;await rpc('get_catalog_item',{slug:'kujo'});assert(metric('item','kujo'));
 writes.length=0;await rpc('get_installation',{profile:'core'});assert(metric('profile','core'));
-writes.length=0;await rpc('PRIVATE-TOOL');assert(metric('tool','unknown'));assert(!JSON.stringify(writes).includes('PRIVATE'));
+writes.length=0;await rpc('PRIVATE-TOOL');assert(metric('tool','unknown'));assert(metric('tool_error_reason','unknown/unknown_tool'));assert(!JSON.stringify(writes).includes('PRIVATE'));
 writes.length=0;await rpc('',{}, {},env,'initialize');assert(metric('calls','initialize'));assert(!JSON.stringify(writes).includes('PRIVATE'));
 writes.length=0;await rpc('',{}, {},env,'ping');assert.equal(writes.length,0);
+for(const [name,args,reason] of [
+ ['get_catalog_item',{},'missing_argument'],
+ ['search_kujo_catalog',{query:42},'invalid_arguments'],
+ ['recommend_kujo_stack',{},'missing_argument']
+]){
+ writes.length=0;const result=await rpc(name,args);
+ assert.equal(result.result.structuredContent.code,reason);
+ assert(metric('tool_error_reason',name+'/'+reason));
+ assert.equal(writes.filter(s=>s.values[1]==='tool_error_reason').length,1);
+}
+writes.length=0;await rpc('',{}, {},env,'tools/list');assert(metric('discovery','tools/list/success'));assert(!metric('calls','tool'));
+writes.length=0;await rpc('get_catalog_item',{slug:'kujo'},{'mcp-protocol-version':'PRIVATE-VERSION'});
+assert(metric('transport_rejection','protocol_version'));assert(!metric('calls','tool'));assert(!JSON.stringify(writes).includes('PRIVATE'));
+writes.length=0;await rpc('get_catalog_item',{slug:'kujo'},{'mcp-protocol-version':'PRIVATE-VERSION','x-kujo-telemetry':'off'});assert.equal(writes.length,0);
 const failed={...env,ANALYTICS_DB:{...db,batch(){return Promise.reject(Error('PRIVATE-FAILURE'));}}};
 assert.equal((await rpc('get_catalog_item',{slug:'kujo'},{},failed)).result.structuredContent.slug,'kujo');
 const throws={...env,ANALYTICS_DB:{prepare(){throw Error('PRIVATE-FAILURE');}}};

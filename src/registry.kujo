@@ -1,5 +1,5 @@
 from src.json_numbers import json_integer
-from src.catalog import has_field, catalog_summary, list_catalog_items, find_catalog_item, search_catalog, search_catalog_prefix
+from src.catalog import has_field, catalog_summary, list_catalog_items, find_catalog_item, find_catalog_url, search_catalog, search_catalog_prefix
 
 func string_schema(description, values, maximum) {
     schema := {"type": "string", "description": description}
@@ -122,7 +122,7 @@ func tool_error(message) {
     return {"ok": true, "result": {"resultType": "complete", "content": [{"type": "text", "text": message}], "structuredContent": {"error": message}, "isError": true}}
 }
 
-export func call_tool(catalog, name, arguments) {
+func base_call_tool(catalog, name, arguments) {
     if type(arguments) != "dict" { return tool_error("arguments must be an object") }
 
     if name == "get_kujo_overview" {
@@ -234,6 +234,67 @@ export func call_tool(catalog, name, arguments) {
     }
 
     return {"ok": false, "error": "Tool not found: " + name}
+}
+
+export func recovery_examples() {
+    return {
+        "get_catalog_item": {"slug": "agents-sdk"},
+        "search_kujo_catalog": {"query": "agent approvals", "kind": "project"},
+        "recommend_kujo_stack": {"task": "Build an agent that pauses for human approval"}
+    }
+}
+
+export func call_tool(catalog, name, arguments) {
+    examples := recovery_examples()
+    if has_field(examples, name) == false || type(arguments) != "dict" { return base_call_tool(catalog, name, arguments) }
+    example := examples[name]
+    if name == "get_catalog_item" && unknown_argument(arguments, ["slug"]) == "" {
+        slug := bounded_string_arg(arguments, "slug", "", 128)
+        if slug["ok"] && starts_with(slug["value"], "https://") {
+            item := find_catalog_url(catalog, slug["value"])
+            if item != null { return tool_success(item) }
+        }
+    }
+    called := base_call_tool(catalog, name, arguments)
+    result := called["result"]
+    data := result["structuredContent"]
+    if result["isError"] {
+        message := data["error"]
+        code := "invalid_arguments"
+        recovery := {"tool": name, "arguments": example}
+        if name == "get_catalog_item" && starts_with(message, "Catalog item not found:") {
+            code = "catalog_item_not_found"
+            candidates := []
+            for candidate in search_catalog(catalog, arguments["slug"], "", "", 3) {
+                candidates = push(candidates, {"slug": candidate["item"]["slug"], "title": candidate["item"]["title"], "kind": candidate["item"]["kind"]})
+            }
+            recovery = {"tool": "search_kujo_catalog", "arguments": {"query": arguments["slug"], "limit": 5}, "candidates": candidates}
+            message = message + ". Use a canonical slug from search results."
+        } else {
+            field := "slug"
+            if name == "search_kujo_catalog" { field = "query" }
+            if name == "recommend_kujo_stack" { field = "task" }
+            if starts_with(message, field + " is required") {
+                if has_field(arguments, field) == false || (type(arguments[field]) == "string" && trim(arguments[field]) == "") { code = "missing_argument" }
+            }
+            message = message + ". Example arguments: " + to_json(example)
+        }
+        return {"ok": true, "result": {"resultType": "complete", "content": [{"type": "text", "text": message}], "structuredContent": {"error": data["error"], "code": code, "recovery": recovery}, "isError": true}}
+    }
+    if name == "search_kujo_catalog" && data["returned"] == 0 {
+        next := {"tool": "list_ecosystem", "arguments": {"limit": 10}, "message": "Try a shorter capability or browse the ecosystem."}
+        if (has_field(arguments, "kind") && trim(arguments["kind"]) != "") || (has_field(arguments, "category") && trim(arguments["category"]) != "") {
+            next = {"tool": name, "arguments": {"query": data["query"], "limit": 10}, "message": "Retry without kind and category filters."}
+        }
+        data["recovery"] := next
+        return tool_success(data)
+    }
+    if name == "recommend_kujo_stack" && len(data["recommendations"]) == 0 {
+        data["next_step"] := "Try a short capability search or browse the ecosystem."
+        data["recovery"] := {"tool": "list_ecosystem", "arguments": {"limit": 10}}
+        return tool_success(data)
+    }
+    return called
 }
 
 export func list_resources() {

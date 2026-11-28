@@ -2,7 +2,7 @@
 # reviewed catalog. This file is intentionally Kujo-authored.
 from src.catalog import load_catalog
 from src.protocol import SERVER_VERSION, handle_jsonrpc
-from src.registry import list_tools, list_resources, list_prompts, read_resource, get_prompt, call_tool
+from src.registry import list_tools, list_resources, list_prompts, read_resource, get_prompt, call_tool, recovery_examples
 
 func option_value(argv, name, fallback) {
     idx := 0
@@ -36,7 +36,7 @@ for prompt in list_prompts() {
     rendered := get_prompt(prompt["name"], {"task": "__KUJO_TASK__"})
     prompt_templates[prompt["name"]] := {"description": split(rendered["description"], "__KUJO_TASK__")[0], "prefix": split(rendered["messages"][0]["content"]["text"], "__KUJO_TASK__")[0]}
 }
-catalog["registry"] := {"tools": list_tools(), "resources": list_resources(), "prompts": list_prompts(), "resource_contents": resources, "prompt_templates": prompt_templates, "installations": installations, "overview": call_tool(catalog, "get_kujo_overview", {})["result"]["structuredContent"], "discovery": handle_jsonrpc(catalog, {"jsonrpc": "2.0", "id": 1, "method": "server/discover"})["result"]}
+catalog["registry"] := {"tools": list_tools(), "resources": list_resources(), "prompts": list_prompts(), "resource_contents": resources, "prompt_templates": prompt_templates, "installations": installations, "recovery_examples": recovery_examples(), "overview": call_tool(catalog, "get_kujo_overview", {})["result"]["structuredContent"], "discovery": handle_jsonrpc(catalog, {"jsonrpc": "2.0", "id": 1, "method": "server/discover"})["result"]}
 template := read_file(template_path)
 build_inputs := parse_json(read_file("build-inputs.json"))
 assert(sha256(template) == build_inputs["framework_template_sha256"], "Framework template differs from the reviewed pin in build-inputs.json")
@@ -50,9 +50,28 @@ assert(index_of(template, "export default {async fetch(request){") >= 0, "Worker
 assert(index_of(template, "  const result=handle(p);") >= 0, "Worker dispatch changed")
 assert(index_of(template, "  if(request.headers.has('origin'))") >= 0, "Worker analytics route hook changed")
 worker := replace(template, "__KUJO_MCP_DATA__", to_json(catalog))
-worker = replace(worker, "export default {async fetch(request){", telemetry + "\nexport default {scheduled(_event,env,ctx){ctx.waitUntil(analyticsMaintenance(env));},async fetch(request,env,ctx){")
+assert(index_of(template, "const tool = (name,a) => {") >= 0, "Worker tool hook changed")
+worker = replace(worker, "const tool = (name,a) => {", "const baseTool = (name,a) => {")
+assert(index_of(template, "if(extra)return bad(") >= 0, "Worker argument validation hook changed")
+worker = replace(worker, "if(extra)return bad(", "if(extra!==undefined)return bad(")
+worker = replace(worker, "export default {async fetch(request){", read_file("src/cloudflare/catalog-tools.js") + "\n" + telemetry + "\nexport default {scheduled(_event,env,ctx){ctx.waitUntil(analyticsMaintenance(env));},async fetch(request,env,ctx){")
 worker = replace(worker, "  if(request.headers.has('origin'))", "  const analyticsPage=await analyticsRoute(request,env,ctx);if(analyticsPage)return analyticsPage;\n  if(request.headers.has('origin'))")
-worker = replace(worker, "  const result=handle(p);", "  const analyticsStart=performance.now();const result=handle(p);analyticsRecord(request,env,ctx,p,result,performance.now()-analyticsStart);")
+worker = replace(worker, "  const result=handle(p);", "  const analyticsStart=performance.now();let result;try{result=handle(p);}catch{result=err(p,-32603,'Internal error');analyticsRecord(request,env,ctx,p,result,performance.now()-analyticsStart);return json(500,result);}analyticsRecord(request,env,ctx,p,result,performance.now()-analyticsStart);")
+# Attribute only requests to the actual MCP routes. Preserve public response status and body.
+worker = replace(worker, "  if(request.headers.has('origin'))return", "  const reject=(reason,status,body)=>{if(['/mcp','/mcp/v1'].includes(url.pathname))analyticsRecord(request,env,ctx,null,null,0,reason);return json(status,body);};\n  if(request.headers.has('origin'))return")
+for hook in [
+    ["return json(403,{error:'Origin header is not allowed'});", "return reject('origin',403,{error:'Origin header is not allowed'});"],
+    ["return json(405,{error:'This stateless", "return reject('method',405,{error:'This stateless"],
+    ["return json(406,{error:'Accept", "return reject('accept',406,{error:'Accept"],
+    ["return json(415,{error:'Content-Type", "return reject('content_type',415,{error:'Content-Type"],
+    ["return json(body.status,{error:body.error})", "return reject(body.status===413?'body_limit':'invalid_body',body.status,{error:body.error})"],
+    ["return json(400,err({},-32700", "return reject('invalid_json',400,err({},-32700"],
+    ["return json(200,err({},-32700", "return reject('invalid_json',200,err({},-32700"],
+    ["if(guard)return json(400,guard)", "if(guard)return reject(guard.error.code===-32022?'protocol_version':'protocol_headers',400,guard)"]
+] {
+    assert(index_of(worker, hook[0]) >= 0, "Worker rejection hook changed")
+    worker = replace(worker, hook[0], hook[1])
+}
 create_dir(dirname(output_path))
 write_file_atomic(output_path, worker, true)
 write_file_atomic(output_path + ".sha256", sha256(worker) + "\n", true)

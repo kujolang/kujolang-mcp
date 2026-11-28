@@ -12,6 +12,11 @@ for age in (29,30,31): c.execute(query,(str(today-timedelta(days=age)),'calls','
 c.executescript(Path('migrations/0002_history.sql').read_text())
 assert c.execute('SELECT COUNT(*) FROM daily_metrics').fetchone()[0]==4
 assert c.execute("SELECT value FROM analytics_state WHERE key='details_since'").fetchone()
+c.executescript(Path('migrations/0003_clients.sql').read_text())
+c.executescript(Path('migrations/0004_error_attribution.sql').read_text())
+assert c.execute('SELECT SUM(count) FROM daily_metrics').fetchone()[0]==103
+assert c.execute("SELECT value FROM analytics_state WHERE key='error_reasons_since'").fetchone()
+c.execute(query,(str(today),'tool_error_reason','get_catalog_item/catalog_item_not_found'))
 for dimension,value in [('request','raw'),('tool','x'*129)]:
  try: c.execute(query,(str(today),dimension,value))
  except sqlite3.IntegrityError: pass

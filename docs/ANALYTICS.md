@@ -129,7 +129,7 @@ npx wrangler@4.151.3 r2 object get kujolang-mcp-analytics-backups/v2/index.json 
 
 Verify each object's SHA256 against its manifest before using it. The JSON schema is
 `{schema_version:2,day,totals:[{day,dimension,value,count}],details:[{day,tool,topic,outcome,latency,revision,item,profile,results,count}]}`.
-Restore into a fresh database created with migrations0001,0002 and0003, not over the live database.
+Restore into a fresh database created with migrations 0001 through 0004, not over the live database.
 Import one selected snapshot per day (never sum snapshots or overlapping datasets), validate
 row counts/sums, then deliberately switch the binding after review. Recreate operational
 health state rather than presenting old heartbeats as fresh. Local automated tests restore
@@ -159,3 +159,18 @@ clients array; restore those with an empty client dataset, not invented attribut
 Restore schema3 clients into daily_clients after migration0003, independently of the
 overlapping totals/details. The same retention, pagination and daily backup limits apply.
 Tests: node tests/clients_test.mjs, plus history and dashboard regression suites.
+
+## Error attribution
+
+Migration 0004 preserves the original daily counters and enables `tool_error_reason`,
+`transport_rejection`, and `discovery` in unfiltered totals and backups. Apply it before
+deploying the associated Worker. Release-day coverage can be partial. Existing installs
+running the new Worker before migration continue storing their original counters.
+
+`tool_error_reason` is a bounded `tool/reason` label. The combined reasons should equal
+the dispatch error total for tool calls once both the migration and Worker are active.
+Initialization errors, pre-dispatch transport rejections and discovery events remain
+outside that breakdown. Old errors cannot be reclassified. Requests rejected upstream
+of the Worker are unavailable. No error messages, arguments, or original headers are
+stored. Date/group filters apply to these totals. Clear tool, topic and revision filters
+to see them in the dashboard.

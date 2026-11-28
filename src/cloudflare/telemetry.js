@@ -1,5 +1,7 @@
 // Product-specific adapter, embedded by the Kujo generator. Never log inputs.
 const analyticsTools = new Set(DATA.registry.tools.map(t => t.name));
+const analyticsErrorReasons = new Set(['missing_argument','invalid_arguments','catalog_item_not_found']);
+const analyticsNewDimensions = new Set(['tool_error_reason','transport_rejection','discovery']);
 const analyticsSlugs = new Set(DATA.items.map(i => i.slug));
 const analyticsProfiles = new Set(Object.keys(DATA.registry.installations));
 const analyticsSearchTools = new Set(['search_kujo_catalog','recommend_kujo_stack','list_webops_capabilities']);
@@ -13,7 +15,11 @@ const analyticsTopics = [
   ['mcp', /\bmcp\b/i]
 ];
 function analyticsRows(p, result, elapsed) {
-  if (!object(p) || !own(p,'id') || !['initialize','tools/call'].includes(p.method) || !result) return [];
+  if (!object(p) || !result) return [];
+  if (['tools/list','server/discover'].includes(p.method)) {
+    return [['discovery', p.method + '/' + (result.error ? 'error' : 'success')]];
+  }
+  if (!['initialize','tools/call'].includes(p.method)) return [];
   const candidate = typeof p.params?.name === 'string' ? trimText(p.params.name) : '';
   const tool = analyticsTools.has(candidate) ? candidate : 'unknown';
   const data = result.result?.structuredContent;
@@ -25,6 +31,12 @@ function analyticsRows(p, result, elapsed) {
     ['revision', DATA.source.snapshot_sha256]];
   if (p.method === 'initialize') return rows;
   rows.push(['tool',tool]);
+  if (isError) {
+    const rpcReasons = {'-32601':'unknown_tool','-32603':'server_fault'};
+    const reason = result.error ? rpcReasons[result.error.code] || 'invalid_rpc' :
+      analyticsErrorReasons.has(data?.code) ? data.code : 'invalid_arguments';
+    rows.push(['tool_error_reason',tool + '/' + reason]);
+  }
   if (analyticsSearchTools.has(tool)) {
     // Classification is local and transient; only a fixed category survives.
     const raw = p.params?.arguments?.query ?? p.params?.arguments?.task ?? '';
@@ -61,18 +73,22 @@ function analyticsClient(request,p) {
   const known=match&&analyticsClientNames.get(match[1].toLowerCase());if(known)return [known,'user_agent'];}
  return ['unknown','none'];
 }
-function analyticsRecord(request, env, ctx, p, result, elapsed) {
-  // Caller preferences and synthetic tests are excluded, not tracked as opt-outs.
+function analyticsRecord(request, env, ctx, p, result, elapsed, transportRejection) {
   if (!env?.ANALYTICS_DB || !ctx?.waitUntil || request.headers.get('dnt') === '1' ||
       request.headers.get('sec-gpc') === '1' || request.headers.get('x-kujo-telemetry') === 'off') return;
   try {
-    const rows = analyticsRows(p,result,elapsed);
+    const rows = transportRejection ? [['transport_rejection',transportRejection]] : analyticsRows(p,result,elapsed);
     if (!rows.length) return;
     const day = new Date().toISOString().slice(0,10);
-    // No Request, payload, identity, or timestamp is passed into persistence.
     const writes = rows.map(([dimension,value]) => env.ANALYTICS_DB.prepare(
-      'INSERT INTO daily_metrics(day,dimension,value,count) VALUES(?,?,?,1) ON CONFLICT(day,dimension,value) DO UPDATE SET count=count+1'
+      analyticsNewDimensions.has(dimension) ?
+        "INSERT INTO daily_metrics(day,dimension,value,count) SELECT ?,?,?,1 WHERE EXISTS (SELECT 1 FROM analytics_state WHERE key='error_reasons_since') ON CONFLICT(day,dimension,value) DO UPDATE SET count=count+1" :
+        'INSERT INTO daily_metrics(day,dimension,value,count) VALUES(?,?,?,1) ON CONFLICT(day,dimension,value) DO UPDATE SET count=count+1'
     ).bind(day,dimension,value));
+    if (transportRejection || ['tools/list','server/discover'].includes(p.method)) {
+      ctx.waitUntil(Promise.resolve(env.ANALYTICS_DB.batch(writes)).catch(()=>{}));
+      return;
+    }
     if (p.method === 'tools/call') {
       const pick = dimension => rows.find(([d])=>d===dimension)?.[1];
       const detail = [day,pick('tool'),pick('topic') || (analyticsSearchTools.has(pick('tool'))?'unclassified':'not_applicable'),pick('outcome'),pick('latency'),DATA.source.snapshot_sha256,pick('item')||'',pick('profile')||'',pick('results')||'not_applicable'];
