@@ -1,5 +1,26 @@
 // Product-specific recovery for the bundled public catalog.
+function quickstartTool(a) {
+  const extra = Object.keys(a).sort().find(key => !['recipe', 'kujo_version'].includes(key));
+  if (extra !== undefined) return bad('unknown argument: ' + extra);
+  const recipe = stringArg(a, 'recipe', '', 64);
+  const version = stringArg(a, 'kujo_version', '', 32);
+  if (recipe.error) return bad(recipe.error);
+  if (version.error) return bad(version.error);
+  const docs = DATA.registry.quickstarts;
+  if (!recipe.value) return good(docs.index);
+  if (!own(docs.recipes, recipe.value)) {
+    const message = 'Unknown quickstart recipe. Call get_kujo_quickstart with {} to list published recipe IDs.';
+    return {...bad(message),structuredContent:{error:message,code:'quickstart_not_found',
+      recovery:{tool:'get_kujo_quickstart',arguments:{}}}};
+  }
+  const data = docs.recipes[recipe.value];
+  if (!version.value) return good(data);
+  const tested = [data.tested_kujo_version, 'v' + data.tested_kujo_version].includes(version.value);
+  return good({...data,version_check:tested ? 'tested' : 'unverified'});
+}
+
 const tool = (name, a) => {
+  if (name === 'get_kujo_quickstart') return quickstartTool(a);
   const examples = DATA.registry.recovery_examples;
   if (!own(examples, name)) return baseTool(name, a);
 
@@ -19,8 +40,15 @@ const tool = (name, a) => {
     let recovery = {tool: name, arguments: examples[name]};
     if (name === 'get_catalog_item' && message.startsWith('Catalog item not found:')) {
       code = 'catalog_item_not_found';
-      const candidates = search(a.slug, '', '', 3).map(({item}) => ({slug:item.slug,title:item.title,kind:item.kind}));
-      recovery = {tool:'search_kujo_catalog',arguments:{query:a.slug,limit:5},candidates};
+      const slug = trimText(a.slug);
+      const alias = slug.toLowerCase();
+      const aliases = DATA.registry.catalog_item_aliases;
+      if (own(aliases, alias)) {
+        const item = DATA.items.find(candidate => candidate.slug === aliases[alias]);
+        if (item) return good(publicItem(item));
+      }
+      const candidates = search(slug, '', '', 3).map(({item}) => ({slug:item.slug,title:item.title,kind:item.kind}));
+      recovery = {tool:'search_kujo_catalog',arguments:{query:slug,limit:5},candidates};
       message += '. Use a canonical slug from search results.';
     } else {
       const field = name === 'get_catalog_item' ? 'slug' : name === 'search_kujo_catalog' ? 'query' : 'task';

@@ -16,7 +16,7 @@ test "server discovery advertises tools resources and prompts" {
 test "tools list uses MCP schema names and read-only annotations" {
     catalog := load_catalog("data/catalog.json")
     response := handle_jsonrpc(catalog, {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
-    assert_equal(len(response["result"]["tools"]), 7)
+    assert_equal(len(response["result"]["tools"]), 8)
     first := response["result"]["tools"][0]
     assert_equal(has_key(first, "inputSchema"), 1)
     assert_equal(first["annotations"]["readOnlyHint"], true)

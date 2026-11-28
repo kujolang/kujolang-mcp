@@ -1,3 +1,4 @@
+from src.quickstarts import quickstart_documents, quickstart_uris
 from src.json_numbers import json_integer
 from src.catalog import has_field, catalog_summary, list_catalog_items, find_catalog_item, find_catalog_url, search_catalog, search_catalog_prefix
 
@@ -51,8 +52,8 @@ export func list_tools() {
         },
         {
             "name": "get_catalog_item", "title": "Get Kujo Catalog Item",
-            "description": "Get one Kujo project, skill, or workflow by slug or exact title, including install guidance and operating boundaries.",
-            "inputSchema": object_schema("Catalog lookup", {"slug": string_schema("Catalog slug or exact title", null, 128)}, ["slug"]),
+            "description": "Get one Kujo project, skill, or workflow by canonical slug, exact title, or a known catalog URL, including install guidance and operating boundaries.",
+            "inputSchema": object_schema("Catalog lookup", {"slug": string_schema("Catalog slug, exact title, or known URL", null, 128)}, ["slug"]),
             "annotations": read_only_annotations("Get Kujo Catalog Item")
         },
         {
@@ -71,6 +72,15 @@ export func list_tools() {
                 "profile": string_schema("Install profile", ["default", "core", "agent", "ai", "quality", "showcases", "operating", "all"], 32)
             }, []),
             "annotations": read_only_annotations("Get Kujo Installation")
+        },
+        {
+            "name": "get_kujo_quickstart", "title": "Get a Kujo Quickstart",
+            "description": "Get a reviewed first-run recipe with setup commands, source links, and a smoke check. Omit recipe to list agent-approval, deterministic-eval, and webops-review.",
+            "inputSchema": object_schema("Quickstart recipe", {
+                "recipe": string_schema("Published quickstart ID", null, 64),
+                "kujo_version": string_schema("Optional installed Kujo version, for example 1.10.0", null, 32)
+            }, []),
+            "annotations": read_only_annotations("Get a Kujo Quickstart")
         },
         {
             "name": "list_webops_capabilities", "title": "List WebOps Capabilities",
@@ -130,7 +140,7 @@ func base_call_tool(catalog, name, arguments) {
         if extra != "" { return tool_error(extra) }
         summary := catalog_summary(catalog)
         summary["description"] := "Kujo is a VM-first programming language and local-first ecosystem for AI-native software, agent workflows, evidence, safety, and practical automation."
-        summary["discovery"] := ["Use list_ecosystem for a category", "Use search_kujo_catalog for a known capability", "Use recommend_kujo_stack for a task", "Use get_installation only after choosing a profile"]
+        summary["discovery"] := ["Use list_ecosystem for a category", "Use search_kujo_catalog for a known capability", "Use recommend_kujo_stack for a task", "Use get_installation only after choosing a profile", "Use get_kujo_quickstart for a verified first run"]
         summary["trust_boundary"] := "This server is read-only and returns public catalog metadata. Install and execution commands are never run by the server."
         return tool_success(summary)
     }
@@ -236,6 +246,10 @@ func base_call_tool(catalog, name, arguments) {
     return {"ok": false, "error": "Tool not found: " + name}
 }
 
+export func catalog_item_aliases() {
+    return {"agent-sdk": "agents-sdk"}
+}
+
 export func recovery_examples() {
     return {
         "get_catalog_item": {"slug": "agents-sdk"},
@@ -244,7 +258,32 @@ export func recovery_examples() {
     }
 }
 
+func quickstart_call(catalog, arguments) {
+    extra := unknown_argument(arguments, ["recipe", "kujo_version"])
+    if extra != "" { return tool_error(extra) }
+    selected := bounded_string_arg(arguments, "recipe", "", 64)
+    version := bounded_string_arg(arguments, "kujo_version", "", 32)
+    if selected["ok"] == false { return tool_error(selected["error"]) }
+    if version["ok"] == false { return tool_error(version["error"]) }
+    documents := quickstart_documents(catalog)
+    id := selected["value"]
+    if id == "" { return tool_success(documents["index"]) }
+    if has_field(documents["recipes"], id) == false {
+        message := "Unknown quickstart recipe. Call get_kujo_quickstart with {} to list published recipe IDs."
+        return {"ok": true, "result": {"resultType": "complete", "content": [{"type": "text", "text": message}], "structuredContent": {
+            "error": message, "code": "quickstart_not_found", "recovery": {"tool": "get_kujo_quickstart", "arguments": {}}
+        }, "isError": true}}
+    }
+    recipe := documents["recipes"][id]
+    if version["value"] != "" {
+        recipe["version_check"] := "unverified"
+        if version["value"] == recipe["tested_kujo_version"] || version["value"] == "v" + recipe["tested_kujo_version"] { recipe["version_check"] := "tested" }
+    }
+    return tool_success(recipe)
+}
+
 export func call_tool(catalog, name, arguments) {
+    if name == "get_kujo_quickstart" && type(arguments) == "dict" { return quickstart_call(catalog, arguments) }
     examples := recovery_examples()
     if has_field(examples, name) == false || type(arguments) != "dict" { return base_call_tool(catalog, name, arguments) }
     example := examples[name]
@@ -264,11 +303,18 @@ export func call_tool(catalog, name, arguments) {
         recovery := {"tool": name, "arguments": example}
         if name == "get_catalog_item" && starts_with(message, "Catalog item not found:") {
             code = "catalog_item_not_found"
+            slug := trim(arguments["slug"])
+            aliases := catalog_item_aliases()
+            alias := to_lower(slug)
+            if has_field(aliases, alias) {
+                item := find_catalog_item(catalog, aliases[alias])
+                if item != null { return tool_success(item) }
+            }
             candidates := []
-            for candidate in search_catalog(catalog, arguments["slug"], "", "", 3) {
+            for candidate in search_catalog(catalog, slug, "", "", 3) {
                 candidates = push(candidates, {"slug": candidate["item"]["slug"], "title": candidate["item"]["title"], "kind": candidate["item"]["kind"]})
             }
-            recovery = {"tool": "search_kujo_catalog", "arguments": {"query": arguments["slug"], "limit": 5}, "candidates": candidates}
+            recovery = {"tool": "search_kujo_catalog", "arguments": {"query": slug, "limit": 5}, "candidates": candidates}
             message = message + ". Use a canonical slug from search results."
         } else {
             field := "slug"
@@ -298,7 +344,7 @@ export func call_tool(catalog, name, arguments) {
 }
 
 export func list_resources() {
-    return [
+    resources := [
         {"uri": "kujolang://overview", "name": "Kujo Overview", "title": "Kujo Overview", "description": "Public overview and catalog counts.", "mimeType": "application/json"},
         {"uri": "kujolang://catalog/projects", "name": "Kujo Projects", "title": "Projects, Primitives, Tooling, and Showcases", "description": "Current released ecosystem project catalog.", "mimeType": "application/json"},
         {"uri": "kujolang://catalog/skills", "name": "Kujo Skills", "title": "Agent Skills", "description": "Current repository-backed agent skill catalog.", "mimeType": "application/json"},
@@ -306,11 +352,20 @@ export func list_resources() {
         {"uri": "kujolang://installation", "name": "Kujo Installation", "title": "Installer Profiles", "description": "One-line installer commands and profile membership.", "mimeType": "application/json"},
         {"uri": "kujolang://security", "name": "Server Safety Model", "title": "Kujolang MCP Safety Model", "description": "Authority, data, and deployment boundaries for this server.", "mimeType": "text/markdown"}
     ]
+    for uri in quickstart_uris() {
+        resources = push(resources, {"uri": uri, "name": uri, "title": "Kujo Quickstart Recipes", "description": "Reviewed Kujo first-run setup and smoke checks.", "mimeType": "application/json"})
+    }
+    return resources
 }
 
 export func read_resource(catalog, uri) {
     data := null
     mime := "application/json"
+    if index_of(quickstart_uris(), uri) >= 0 {
+        quickstarts := quickstart_documents(catalog)
+        data = quickstarts["index"]
+        if uri != "kujolang://quickstarts" { data = quickstarts["recipes"][split(uri, "/")[3]] }
+    }
     if uri == "kujolang://overview" { data = catalog_summary(catalog) }
     if uri == "kujolang://catalog/projects" { data = {"items": list_catalog_items(catalog, "project", "", 200)} }
     if uri == "kujolang://catalog/skills" { data = {"items": list_catalog_items(catalog, "skill", "", 200)} }

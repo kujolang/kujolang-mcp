@@ -22,10 +22,11 @@ The public URL is `https://mcp.kujolang.ai/mcp` and health is `https://mcp.kujol
 - List and search projects, primitives, tooling, showcases, skills, and workflows.
 - Retrieve exact records with source links, install text, versions, and scope notes.
 - Receive small deterministic stack recommendations for concrete work.
+- Get a reviewed first-run recipe with setup and a smoke check.
 - Inspect default, grouped, and complete installer profiles without executing them.
 - Discover WebOps capabilities without unrelated search results consuming the result limit.
 
-All seven tools are read-only, deterministic, and idempotent. There is no write tool, arbitrary URL fetcher, filesystem-path input, shell input, package installer, deployment action, or secret-reading capability.
+All eight tools are read-only, deterministic, and idempotent. There is no write tool, arbitrary URL fetcher, filesystem-path input, shell input, package installer, deployment action, or secret-reading capability.
 
 ## Quick start
 
@@ -111,9 +112,23 @@ GitHub's listing request is a separate step.
 | `get_catalog_item` | Retrieve one exact item and its source-backed guidance |
 | `recommend_kujo_stack` | Return a compact deterministic match set for a task |
 | `get_installation` | Return default, core, AI, quality, showcase, operating, or complete install guidance |
+| `get_kujo_quickstart` | List or retrieve a first-run recipe with prerequisites, source pins, and expected smoke output |
 | `list_webops_capabilities` | Search only the WebOps capability collection |
 
-Six resources expose overview, project, skill, workflow, installation, and safety data. Three prompts guide stack selection, adoption planning, and WebOps discovery.
+The resources expose overview, project, skill, workflow, installation, safety, and quickstart data. Three prompts guide stack selection, adoption planning, and WebOps discovery.
+
+## First run with an agent
+
+Ask your connected MCP client to call `get_kujo_quickstart` with `{}` to list the recipes.
+Pass `{"recipe":"agent-approval"}`, `{"recipe":"deterministic-eval"}`, or
+`{"recipe":"webops-review"}` for the setup, pinned source, and expected result.
+You can pass your installed version as `kujo_version` to see whether it matches the
+tested version. The same recipes are available under `kujolang://quickstarts`.
+Review the returned steps and run them in a fresh local workspace.
+
+Catalog lookup accepts an exact slug, title, or unambiguous URL recorded in the bundled
+catalog. A miss returns candidate slugs and a search fallback. Search and recommendation
+validation errors include retry examples. Successful empty responses include a suggested next call.
 
 ## Repository layout
 

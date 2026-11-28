@@ -1,0 +1,79 @@
+# Reviewed first runs. The Worker embeds the same recipe and resource data as the native server.
+export func quickstart_recipes() {
+    return [
+        {
+            "id": "agent-approval",
+            "title": "Run an offline agent approval check",
+            "goal": "See an Agents SDK tool call stop at a human-approval boundary.",
+            "catalog_slugs": ["kujo", "agents-sdk"],
+            "package_version": "1.1.3",
+            "source_commit": "6c4a54e74855c605eea67253f6808b16b8c63086",
+            "prerequisites": ["Git", "Kujo 1.10.0", "Network access for the source checkout"],
+            "setup_commands": ["git clone --depth 1 --branch v1.1.3 https://github.com/kujolang/agents-sdk.git", "cd agents-sdk"],
+            "steps": ["Review the local approval example and its deny-all fixture.", "Run the bundled offline smoke runner from the checkout.", "Check the approval_agent record before wiring an actual approval provider."],
+            "smoke": {
+                "command": "kujo run examples/examples_smoke_runner.kujo --interpreter",
+                "expected": "The approval_agent record has ok=true, status=failed, and requires_network=false. The example deliberately denies the tool invocation."
+            },
+            "sources": ["https://github.com/kujolang/agents-sdk/blob/6c4a54e74855c605eea67253f6808b16b8c63086/examples/approval_agent.kujo", "https://github.com/kujolang/agents-sdk/blob/6c4a54e74855c605eea67253f6808b16b8c63086/examples/examples_smoke_runner.kujo"]
+        },
+        {
+            "id": "deterministic-eval",
+            "title": "Run a deterministic Eval release gate",
+            "goal": "Verify a fixed command and two repository-file assertions and collect a JSON result.",
+            "catalog_slugs": ["kujo", "eval"],
+            "package_version": "1.1.0",
+            "source_commit": "71e66dff780d6930bcbe093c046bf31aa26411df",
+            "prerequisites": ["Git", "Kujo 1.10.0", "Network access for the source checkout"],
+            "setup_commands": ["git clone --depth 1 --branch v1.1.0 https://github.com/kujolang/eval.git", "cd eval"],
+            "steps": ["Review the bundled release-gate suite.", "Run the suite from the checkout.", "Use the JSON result and local output directory to inspect failures."],
+            "smoke": {
+                "command": "kujo run main.kujo run examples/release_gate_suite.json --output-dir .eval_quickstart --json",
+                "expected": "Exit 0, JSON ok=true, data.passed=3, and data.failed=0."
+            },
+            "sources": ["https://github.com/kujolang/eval/blob/71e66dff780d6930bcbe093c046bf31aa26411df/examples/release_gate_suite.json"]
+        },
+        {
+            "id": "webops-review",
+            "title": "Review a local page for accessibility",
+            "goal": "Collect an automated accessibility finding on a controlled page and identify what needs manual review.",
+            "catalog_slugs": ["kujo", "lens", "webops-accessibility-review"],
+            "package_version": "1.1.1",
+            "source_commit": "85778065ca329c93293b387a0e7011437b6d0c60",
+            "prerequisites": ["Git", "Kujo 1.10.0", "A Node version supported by Lens bridge/package.json", "Python 3", "Bash", "Network access for the checkout and browser dependencies"],
+            "setup_commands": ["git clone --depth 1 --branch v1.1.1 https://github.com/kujolang/lens.git", "cd lens", "npm ci --prefix bridge", "npm run install-browser --prefix bridge", "mkdir -p .quickstart-site"],
+            "fixture": {
+                "path": ".quickstart-site/index.html",
+                "content": "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Kujo accessibility fixture</title><main><h1>Quickstart</h1><img src=\"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7\"></main></html>"
+            },
+            "steps": ["Save the supplied fixture at its relative path in the Lens checkout.", "Start the loopback server in a second terminal from that checkout, then run the smoke check.", "Inspect the image-alt finding in lens-report.json. Record manual keyboard and screen-reader review separately.", "Stop the loopback server when finished."],
+            "serve_command": "python3 -m http.server 8912 --bind 127.0.0.1 --directory .quickstart-site",
+            "smoke": {
+                "command": "./lens check http://127.0.0.1:8912 --accessibility --json",
+                "expected": "Exit 1 and an image-alt finding in the generated .lens/runs/<run>/lens-report.json. The fixture deliberately omits alt text."
+            },
+            "sources": ["https://github.com/kujolang/lens/blob/85778065ca329c93293b387a0e7011437b6d0c60/docs/getting-started.md", "https://github.com/kujolang/kujo-skills/blob/v0.7.1/skills/webops-accessibility-review/SKILL.md"]
+        }
+    ]
+}
+
+export func quickstart_documents(catalog) {
+    summaries := []
+    documents := {}
+    for recipe in quickstart_recipes() {
+        recipe["catalog_revision"] := catalog["source"]["snapshot_sha256"]
+        recipe["tested_kujo_version"] := "1.10.0"
+        recipe["resource_uri"] := "kujolang://quickstarts/" + recipe["id"]
+        recipe["setup_note"] := "Start in a fresh workspace. Review the commands before running them locally. Confirm the checkout matches source_commit."
+        recipe["missing_kujo"] := {"url": "https://kujolang.ai/ecosystem/kujo/", "tool": "get_installation", "arguments": {"profile": "core"}}
+        documents[recipe["id"]] := recipe
+        summaries = push(summaries, {"id": recipe["id"], "title": recipe["title"], "goal": recipe["goal"], "uri": recipe["resource_uri"]})
+    }
+    return {"index": {"recipes": summaries, "catalog_revision": catalog["source"]["snapshot_sha256"]}, "recipes": documents}
+}
+
+export func quickstart_uris() {
+    uris := ["kujolang://quickstarts"]
+    for recipe in quickstart_recipes() { uris = push(uris, "kujolang://quickstarts/" + recipe["id"]) }
+    return uris
+}

@@ -17,9 +17,10 @@
     {"name": "get_catalog_item", "safety_tier": "read_only"},
     {"name": "recommend_kujo_stack", "safety_tier": "read_only"},
     {"name": "get_installation", "safety_tier": "read_only"},
+    {"name": "get_kujo_quickstart", "safety_tier": "read_only"},
     {"name": "list_webops_capabilities", "safety_tier": "read_only"}
   ],
-  "resources": ["kujolang://overview", "kujolang://catalog/projects", "kujolang://catalog/skills", "kujolang://catalog/workflows", "kujolang://installation", "kujolang://security"],
+  "resources": ["kujolang://overview", "kujolang://catalog/projects", "kujolang://catalog/skills", "kujolang://catalog/workflows", "kujolang://installation", "kujolang://security", "kujolang://quickstarts", "kujolang://quickstarts/agent-approval", "kujolang://quickstarts/deterministic-eval", "kujolang://quickstarts/webops-review"],
   "prompts": ["choose_kujo_stack", "plan_kujo_adoption", "discover_webops"],
   "catalog": {"source_of_truth": "reviewed Kujolang.ai checkout", "standalone_agent_records": false, "agent_offerings_are_discoverable_as": ["project", "skill", "workflow"]},
   "cloudflare": {"target": "generated_stateless_worker", "template": "kujolang/mcp/src/cloudflare/worker_template.js", "runtime_network_subrequests": false, "persistent_storage": false, "paid_bindings": false},

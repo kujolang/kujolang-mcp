@@ -15,10 +15,11 @@ assert.match(factory.install_command,/git clone --branch 0\.2\.0/);
 assert.ok(!Object.values(catalog.installation.profile_commands).some(command=>String(command).includes('software-factory')));
 for(const profile of Object.keys(catalog.installation.profile_commands)){const params={name:'get_installation',arguments:{profile}};const actual=await request('tools/call',params),other=native('tools/call',params);assert.equal(actual.result.isError,false);assert.deepEqual(actual.result.structuredContent.members,other.result.structuredContent.members);assert.equal(actual.result.structuredContent.command,other.result.structuredContent.command)}
 const overview=await request('tools/call',{name:'get_kujo_overview',arguments:{}});assert.equal(overview.result.structuredContent.runtime_version,catalog.items.find(i=>i.slug==='kujo').version);assert.equal(overview.result.structuredContent.runtime_version,native('tools/call',{name:'get_kujo_overview',arguments:{}}).result.structuredContent.runtime_version);
-const list=await request('tools/list',{});assert.equal(list.result.tools.length,7);assert.ok(list.result.tools.every(t=>t.annotations.readOnlyHint&&!t.annotations.destructiveHint));
+const list=await request('tools/list',{});assert.equal(list.result.tools.length,8);assert.ok(list.result.tools.every(t=>t.annotations.readOnlyHint&&!t.annotations.destructiveHint));
 for(const [name,args] of [['search_kujo_catalog',{query:'x'.repeat(513)}],['get_installation',{profile:'unknown'}],['get_catalog_item',{slug:'missing'}],['get_kujo_overview',{unexpected:true}]])assert.equal((await request('tools/call',{name,arguments:args})).result.isError,true);
 for(const [name,args,code] of [
  ['get_catalog_item',{slug:'https://github.com/kujolang/agents-sdk'}],
+ ['get_catalog_item',{slug:'agent-sdk'}],
  ['get_catalog_item',{slug:'agents-sdk-missing'},'catalog_item_not_found'],
  ['get_catalog_item',{},'missing_argument'],
  ['search_kujo_catalog',{query:'mcp',kind:'projects'},'invalid_arguments'],
@@ -33,9 +34,43 @@ for(const [name,args,code] of [
  if(!code&&name==='get_catalog_item')assert.equal(actual.structuredContent.slug,'agents-sdk');
  if(!code&&name!=='get_catalog_item')assert(actual.structuredContent.recovery);
 }
+const quickstart='get_kujo_quickstart';
+const ids=['agent-approval','deterministic-eval','webops-review'];
+const indexDoc=(await request('tools/call',{name:quickstart,arguments:{}})).result.structuredContent;
+assert.deepEqual(indexDoc.recipes.map(recipe=>recipe.id),ids);
+const resources=(await request('resources/list',{})).result.resources;
+const manifest=JSON.parse(await readFile('mcp.manifest.json','utf8'));
+assert.deepEqual(list.result.tools.map(tool=>tool.name),manifest.tools.map(tool=>tool.name));
+assert.deepEqual(resources.map(resource=>resource.uri),manifest.resources);
+for(const args of [{},...ids.map(recipe=>({recipe})),{recipe:'agent-approval',kujo_version:'v1.10.0'},
+ {recipe:'agent-approval',kujo_version:'1.9.0'},{recipe:'__proto__'},{recipe:'x'.repeat(65)},{recipe:1},{extra:true}]){
+ const params={name:quickstart,arguments:args};
+ const actual=(await request('tools/call',params)).result;
+ assert.deepEqual(actual.structuredContent,native('tools/call',params).result.structuredContent);
+ if(ids.includes(args.recipe)&&!args.kujo_version){
+  const recipe=actual.structuredContent;
+  assert.equal(recipe.catalog_revision,catalog.source.snapshot_sha256);
+  assert.match(recipe.source_commit,/^[a-f0-9]{40}$/);
+  assert(recipe.catalog_slugs.every(slug=>catalog.items.some(item=>item.slug===slug)));
+  assert(recipe.sources.every(url=>url.startsWith('https://github.com/kujolang/')));
+  assert(recipe.smoke.command&&recipe.smoke.expected);
+  const params={uri:recipe.resource_uri};
+  const resource=(await request('resources/read',params)).result.contents[0];
+  assert.deepEqual(JSON.parse(resource.text),recipe);
+  assert.deepEqual(JSON.parse(native('resources/read',params).result.contents[0].text),recipe);
+ }
+ if(args.kujo_version)assert.equal(actual.structuredContent.version_check,args.kujo_version==='v1.10.0'?'tested':'unverified');
+}
+const modernPayload={jsonrpc:'2.0',id:3,method:'tools/call',params:{name:quickstart,arguments:{recipe:'agent-approval'},
+ _meta:{'io.modelcontextprotocol/protocolVersion':'2026-07-28','io.modelcontextprotocol/clientInfo':{name:'quickstart-check',version:'1'},'io.modelcontextprotocol/clientCapabilities':{}}}};
+const modern=await worker.fetch(new Request('https://mcp.kujolang.ai/mcp',{method:'POST',headers:{
+ 'content-type':'application/json','mcp-protocol-version':'2026-07-28','mcp-method':'tools/call','mcp-name':quickstart},
+ body:JSON.stringify(modernPayload)}));
+assert.equal(modern.status,200);
+assert.equal((await modern.json()).result.structuredContent.id,'agent-approval');
 assert.equal((await worker.fetch(new Request('https://invalid.example/mcp'))).status,403);
 assert.equal((await worker.fetch(new Request('https://mcp.kujolang.ai/mcp'))).status,405);
 assert.equal((await worker.fetch(new Request('https://mcp.kujolang.ai/mcp',{method:'POST',body:'x'}))).status,415);
 assert.equal((await worker.fetch(new Request('https://mcp.kujolang.ai/mcp',{method:'POST',headers:{'content-type':'application/json'},body:'x'.repeat(131073)}))).status,413);
 assert.equal((await request('no-such-method',{})).error.code,-32601);
-console.log('Worker contracts: thirteen exact item parity cases, all installer profiles, read-only discovery, invalid input and HTTP guards passed');
+console.log('Worker contracts: exact item and recovery parity, installation profiles, quickstarts, modern MCP, and HTTP guards passed');

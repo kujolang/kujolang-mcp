@@ -1,8 +1,9 @@
 # Generate the Cloudflare Worker from the generic framework adapter and the
 # reviewed catalog. This file is intentionally Kujo-authored.
 from src.catalog import load_catalog
+from src.quickstarts import quickstart_documents
 from src.protocol import SERVER_VERSION, handle_jsonrpc
-from src.registry import list_tools, list_resources, list_prompts, read_resource, get_prompt, call_tool, recovery_examples
+from src.registry import list_tools, list_resources, list_prompts, read_resource, get_prompt, call_tool, recovery_examples, catalog_item_aliases
 
 func option_value(argv, name, fallback) {
     idx := 0
@@ -36,7 +37,7 @@ for prompt in list_prompts() {
     rendered := get_prompt(prompt["name"], {"task": "__KUJO_TASK__"})
     prompt_templates[prompt["name"]] := {"description": split(rendered["description"], "__KUJO_TASK__")[0], "prefix": split(rendered["messages"][0]["content"]["text"], "__KUJO_TASK__")[0]}
 }
-catalog["registry"] := {"tools": list_tools(), "resources": list_resources(), "prompts": list_prompts(), "resource_contents": resources, "prompt_templates": prompt_templates, "installations": installations, "recovery_examples": recovery_examples(), "overview": call_tool(catalog, "get_kujo_overview", {})["result"]["structuredContent"], "discovery": handle_jsonrpc(catalog, {"jsonrpc": "2.0", "id": 1, "method": "server/discover"})["result"]}
+catalog["registry"] := {"tools": list_tools(), "resources": list_resources(), "prompts": list_prompts(), "resource_contents": resources, "prompt_templates": prompt_templates, "installations": installations, "recovery_examples": recovery_examples(), "catalog_item_aliases": catalog_item_aliases(), "quickstarts": quickstart_documents(catalog), "overview": call_tool(catalog, "get_kujo_overview", {})["result"]["structuredContent"], "discovery": handle_jsonrpc(catalog, {"jsonrpc": "2.0", "id": 1, "method": "server/discover"})["result"]}
 template := read_file(template_path)
 build_inputs := parse_json(read_file("build-inputs.json"))
 assert(sha256(template) == build_inputs["framework_template_sha256"], "Framework template differs from the reviewed pin in build-inputs.json")
@@ -95,6 +96,7 @@ write_file_atomic(path_join(dirname(output_path), "generation.json"), to_json_pr
     "generator_version": "4",
     "telemetry_bundle_sha256": sha256(telemetry),
     "generator_sha256": sha256(read_file("scripts/generate_worker.kujo")),
+    "quickstarts_source_sha256": sha256(read_file("src/quickstarts.kujo")),
     "registry_source_sha256": sha256(read_file("src/registry.kujo")),
     "catalog_source_sha256": sha256(read_file("src/catalog.kujo")),
     "json_numbers_source_sha256": sha256(read_file("src/json_numbers.kujo")),

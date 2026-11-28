@@ -1,6 +1,6 @@
 // Product-specific adapter, embedded by the Kujo generator. Never log inputs.
 const analyticsTools = new Set(DATA.registry.tools.map(t => t.name));
-const analyticsErrorReasons = new Set(['missing_argument','invalid_arguments','catalog_item_not_found']);
+const analyticsErrorReasons = new Set(['missing_argument','invalid_arguments','catalog_item_not_found','quickstart_not_found']);
 const analyticsNewDimensions = new Set(['tool_error_reason','transport_rejection','discovery']);
 const analyticsSlugs = new Set(DATA.items.map(i => i.slug));
 const analyticsProfiles = new Set(Object.keys(DATA.registry.installations));
