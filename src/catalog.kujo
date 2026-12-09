@@ -163,8 +163,8 @@ func search_phrase(text) {
 func word_field(text) { return " " + search_phrase(text) + " " }
 
 func matches_filter(item, kind, category) {
-    if kind != "" && to_lower(item["kind"]) != to_lower(kind) { return false }
-    if category != "" && index_of(to_lower(item["category"]), to_lower(category)) < 0 { return false }
+    if kind != "" && to_lower(item["kind"]) != kind { return false }
+    if category != "" && index_of(to_lower(item["category"]), category) < 0 { return false }
     return true
 }
 
@@ -185,9 +185,11 @@ func public_item(item) {
 }
 
 export func list_catalog_items(catalog, kind, category, limit) {
+    kind_filter := to_lower(kind)
+    category_filter := to_lower(category)
     output := []
     for item in catalog["items"] {
-        if matches_filter(item, kind, category) {
+        if matches_filter(item, kind_filter, category_filter) {
             output = push(output, public_item(item))
             if len(output) >= limit { break }
         }
@@ -248,30 +250,41 @@ func search_catalog_internal(catalog, query, kind, category, slug_prefix, limit)
     phrase := search_phrase(query)
     plan := bounded_unique_terms(phrase, slug_prefix == "webops-")
     weights := SEARCH_RULES["weights"]
+    kind_filter := to_lower(kind)
+    category_filter := to_lower(category)
+    has_filters := kind_filter != "" || category_filter != ""
+    items := catalog["items"]
+    index := catalog["_search_index"]
+    context_words := plan["context"]
+    search_terms := []
+    for term in plan["terms"] {
+        search_term := {"term":term, "word":" " + term + " "}
+        search_terms = push(search_terms, search_term)
+    }
     scored := []
     idx := 0
-    while idx < len(catalog["items"]) {
-        item := catalog["items"][idx]
-        search_entry := catalog["_search_index"][idx]
+    while idx < len(items) {
+        item := items[idx]
+        search_entry := index[idx]
         idx = idx + 1
-        if matches_filter(item, kind, category) == false { continue }
+        if has_filters && matches_filter(item, kind_filter, category_filter) == false { continue }
         if slug_prefix != "" && starts_with(item["slug"], slug_prefix) == false { continue }
         score := 0
         matched_terms := []
-        for term in plan["terms"] {
-            word := " " + term + " "
+        for term in search_terms {
+            word := term["word"]
             weight := 0
             if index_of(search_entry["identity"], word) >= 0 { weight = weights["identity"] }
             else if index_of(search_entry["metadata"], word) >= 0 { weight = weights["metadata"] }
             else if index_of(search_entry["prose"], word) >= 0 { weight = weights["prose"] }
             if weight > 0 {
                 score = score + weight + weights["coverage"]
-                matched_terms = push(matched_terms, term)
+                matched_terms = push(matched_terms, term["term"])
             }
         }
         if score > 0 {
             # Generic scope words can refine a topical match, but cannot create one.
-            for word in plan["context"] {
+            for word in context_words {
                 if index_of(search_entry["identity"], word) >= 0 || index_of(search_entry["prose"], word) >= 0 { score = score + weights["context"] }
             }
         }
@@ -292,7 +305,7 @@ func search_catalog_internal(catalog, query, kind, category, slug_prefix, limit)
     }
     output := []
     for candidate in scored {
-        output = push(output, {"score": candidate["score"], "matched_terms": candidate["matched_terms"], "item": public_item(catalog["items"][candidate["index"]])})
+        output = push(output, {"score": candidate["score"], "matched_terms": candidate["matched_terms"], "item": public_item(items[candidate["index"]])})
     }
     return output
 }

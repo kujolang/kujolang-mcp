@@ -11,7 +11,7 @@
   "catalog": "data/catalog.json",
   "catalog_content_digest": "d3cc15f0ba1e461313b6c2706608a9dba2c81dd36a333950667375d19efefc65",
   "catalog_revision": "9e5d02479c1d439ff2a6a6f69acd291b4537c9e092da9c6f93bdc6bc77531807",
-  "catalog_source_sha256": "db36277d135fc3ae436b6b1e21c03aa8531e5ab2d38991feb78df130f2113473",
+  "catalog_source_sha256": "b64177a6a328f4c79de81b3bd4eb5767056596043ccb2c6a30c276e2c886d27b",
   "framework": "kujolang/mcp",
   "framework_template": "src/cloudflare/worker_template.js",
   "generated_from": "Kujo source and reviewed catalog",
