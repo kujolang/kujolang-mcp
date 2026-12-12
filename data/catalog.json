@@ -1,8 +1,8 @@
 {
   "counts": {
-    "projects": 64,
+    "projects": 68,
     "skills": 135,
-    "total": 244,
+    "total": 248,
     "workflows": 45
   },
   "installation": {
@@ -137,11 +137,11 @@
       "install_command": "kennel add ai-sdk@1.2.0",
       "keywords": "AI SDK, Kujo ecosystem, Primitive, AI",
       "kind": "project",
-      "last_updated": "2026-11-20",
+      "last_updated": "2026-12-09",
       "latest_release_url": "https://github.com/kujolang/ai-sdk/releases/tag/v1.2.0",
       "launch_story": "Call chat and embedding models through one Kujo response contract.",
       "release_status": "Version identifies the published release. The Kennel command pins AI SDK 1.2.0. The scope note links to the newer source setup.",
-      "scope_note": "Requires Kujo 1.6.0 or newer. Strict accounting is opt-in; memory state is process-local. Incremental chunk callbacks require a runtime with http_stream_collect and are unavailable in published Kujo 1.5/1.6. Provider credentials are needed for live calls when the endpoint requires them. The common setup for 35 integrations uses a newer pinned source checkout: https://docs.kujolang.ai/ecosystem/providers/#configure-a-provider",
+      "scope_note": "Requires Kujo 1.6.0 or newer. Strict accounting is opt-in; memory state is process-local. Incremental chunk callbacks require a runtime with http_stream_collect and are unavailable in published Kujo 1.5/1.6. Provider credentials are needed for live calls when the endpoint requires them. The common setup for 75 integrations uses a newer pinned source checkout: https://docs.kujolang.ai/ecosystem/providers/#configure-a-provider",
       "slug": "ai-sdk",
       "source_path": "content/ecosystem/10-ai-sdk.md",
       "tags": [
@@ -1397,6 +1397,102 @@
       "title": "Kujo Hermes",
       "version": "0.1.0",
       "website_url": "https://kujolang.ai/ecosystem/kujo-hermes/"
+    },
+    {
+      "category": "Tooling",
+      "description": "Run local verification in Gemini CLI and save receipts you can inspect from the terminal or CI.",
+      "github_url": "https://github.com/kujolang/kujo-gemini-cli",
+      "install_command": "gemini extensions install ./kujo-gemini-cli",
+      "keywords": "",
+      "kind": "project",
+      "last_updated": "2026-12-07",
+      "latest_release_url": "https://github.com/kujolang/kujo-gemini-cli/releases/tag/v0.9.2",
+      "launch_story": "Check a file against an approved checksum, see whether it passed, and keep the receipt.",
+      "release_status": "Released on GitHub. Native host tests passed on macOS and Ubuntu with scripted model responses.",
+      "scope_note": "Use Gemini CLI 0.71.1, Kujo 1.10.0, and Node.js 22 or later. Live model runs use your Gemini CLI authentication.",
+      "slug": "kujo-gemini-cli",
+      "source_path": "content/ecosystem/66-kujo-gemini-cli.md",
+      "tags": [
+        "Tools",
+        "Gemini CLI",
+        "Agents",
+        "Verification"
+      ],
+      "title": "Kujo for Gemini CLI",
+      "version": "0.9.2",
+      "website_url": "https://kujolang.ai/ecosystem/kujo-gemini-cli/"
+    },
+    {
+      "category": "Tooling",
+      "description": "Link Kiro requirements to local acceptance checks and keep receipts that show which checks passed.",
+      "github_url": "https://github.com/kujolang/kujo-kiro",
+      "install_command": "git clone --branch v0.2.0 --single-branch https://github.com/kujolang/kujo-kiro.git",
+      "keywords": "",
+      "kind": "project",
+      "last_updated": "2026-12-07",
+      "latest_release_url": "https://github.com/kujolang/kujo-kiro/releases/tag/v0.2.0",
+      "launch_story": "Trace a Kiro requirement to its design and task, run an approved check, and see when the evidence goes stale.",
+      "release_status": "Released on GitHub. Kiro CLI verified a specification and retrieved its receipt.",
+      "scope_note": "Verified with a signed-in Kiro CLI 3.8.0 session. Live server discovery and hooks in the Kiro IDE still need verification.",
+      "slug": "kujo-kiro",
+      "source_path": "content/ecosystem/67-kujo-kiro.md",
+      "tags": [
+        "Tools",
+        "Kiro",
+        "Agents",
+        "Verification"
+      ],
+      "title": "Kujo Kiro",
+      "version": "0.2.0",
+      "website_url": "https://kujolang.ai/ecosystem/kujo-kiro/"
+    },
+    {
+      "category": "Tooling",
+      "description": "Review local Git changes in Grok Build and keep receipts that show what Kujo checked.",
+      "github_url": "https://github.com/kujolang/kujo-grokbuild",
+      "install_command": "./bin/kujo-grokbuild plan",
+      "keywords": "",
+      "kind": "project",
+      "last_updated": "2026-12-08",
+      "latest_release_url": "https://github.com/kujolang/kujo-grokbuild/releases/tag/v0.1.0",
+      "launch_story": "Summarize a diff with PatchBrief, measure its scope with ChangeBucket, and inspect the checks behind the review.",
+      "release_status": "Released on GitHub. Local MCP tests covered 80 standalone Abilities. A signed-in Desktop recording shows one project review and receipt lookup.",
+      "scope_note": "Use macOS or Linux, Node.js 22 or later, Git, curl, tar, and a trusted local checkout. Grok Build manages model access.",
+      "slug": "kujo-grokbuild",
+      "source_path": "content/ecosystem/68-kujo-grokbuild.md",
+      "tags": [
+        "Tools",
+        "Grok Build",
+        "Agents",
+        "Review"
+      ],
+      "title": "Kujo for Grok Build",
+      "version": "0.1.0",
+      "website_url": "https://kujolang.ai/ecosystem/kujo-grokbuild/"
+    },
+    {
+      "category": "Tooling",
+      "description": "Review Git changes, approve local checks, and verify the receipts from OpenClaw.",
+      "github_url": "https://github.com/kujolang/kujo-openclaw",
+      "install_command": "openclaw plugins install clawhub:kujo-openclaw@0.11.0 --accept-capabilities",
+      "keywords": "",
+      "kind": "project",
+      "last_updated": "2026-12-08",
+      "latest_release_url": "https://github.com/kujolang/kujo-openclaw/releases/tag/v0.11.0",
+      "launch_story": "Ask what changed in a Git checkout and inspect the receipt. Approve a Dispatch check when you want to verify an artifact.",
+      "release_status": "Available on ClawHub and GitHub. The ClawHub install and 25 tool checks passed on OpenClaw 2026.11.12.",
+      "scope_note": "OpenClaw manages tool access and approvals. Local reviews require a Kujo runtime and an operator-bound checkout.",
+      "slug": "kujo-openclaw",
+      "source_path": "content/ecosystem/69-kujo-openclaw.md",
+      "tags": [
+        "Tools",
+        "OpenClaw",
+        "Agents",
+        "Verification"
+      ],
+      "title": "Kujo OpenClaw",
+      "version": "0.11.0",
+      "website_url": "https://kujolang.ai/ecosystem/kujo-openclaw/"
     },
     {
       "category": "Factories",
@@ -4923,10 +5019,10 @@
   ],
   "schema_version": "kujolang-mcp/catalog-v1",
   "source": {
-    "content_sha256": "d3cc15f0ba1e461313b6c2706608a9dba2c81dd36a333950667375d19efefc65",
+    "content_sha256": "989ca672c2ab71991b98b88e66c0da36c5a63d8c045cf5f63a36950d9a5913b5",
     "name": "Kujolang.ai",
     "repository": "https://github.com/kujolang/kujolang.ai",
-    "snapshot_sha256": "9e5d02479c1d439ff2a6a6f69acd291b4537c9e092da9c6f93bdc6bc77531807",
+    "snapshot_sha256": "411d51299344a20ae3b36ced5410272ed2ef15b63da0d0a1293011eb04d15733",
     "url": "https://kujolang.ai",
     "version": "1.3.1"
   }

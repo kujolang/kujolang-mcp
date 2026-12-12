@@ -5,12 +5,12 @@
     "framework_template_sha256": "119698b68d98d2c311dd336321852a9fbd04cad1d326f5cec939c3094bc4ced3",
     "kujo_version": "v1.10.0",
     "schema_version": 1,
-    "website_commit": "a5db0635966af50dfffe9136e15e6fc850c65ad8",
+    "website_commit": "5e32fdb0627e91fbfba565e38fad05abb2579cce",
     "website_repository": "kujolang/kujolang.ai"
   },
   "catalog": "data/catalog.json",
-  "catalog_content_digest": "d3cc15f0ba1e461313b6c2706608a9dba2c81dd36a333950667375d19efefc65",
-  "catalog_revision": "9e5d02479c1d439ff2a6a6f69acd291b4537c9e092da9c6f93bdc6bc77531807",
+  "catalog_content_digest": "989ca672c2ab71991b98b88e66c0da36c5a63d8c045cf5f63a36950d9a5913b5",
+  "catalog_revision": "411d51299344a20ae3b36ced5410272ed2ef15b63da0d0a1293011eb04d15733",
   "catalog_source_sha256": "db36277d135fc3ae436b6b1e21c03aa8531e5ab2d38991feb78df130f2113473",
   "framework": "kujolang/mcp",
   "framework_template": "src/cloudflare/worker_template.js",
@@ -19,11 +19,11 @@
   "generator_sha256": "9883a732d28deb84b4321e4a66252700a07c9fad6a3dd2aadab2f7048a83fecc",
   "generator_version": "4",
   "json_numbers_source_sha256": "3eceb7f0d935b69899501a61e2780d4565e81d29c4600e31632e9b111f21d862",
-  "parity_fixtures_sha256": "6a9f22b01deed84ae8a738e78e841c0d38955fd63f263727b26317b75e49f54c",
+  "parity_fixtures_sha256": "75894e98ea01c8831c95df76b563e472e33d322e9e9c85a2fef076fe2eb1138e",
   "protocol_source_sha256": "ac43db4ed5e46eb3050ef0770d0216f0402b29f7bd5a3ff969e3c363117712a4",
   "quickstarts_source_sha256": "5fb6c86c501c65bc87ed9a6bc8ac0dd7a25b719e61ae75535f5833488e66649c",
   "registry_source_sha256": "9870df92759ada4a5e2211100fa731e9abe4594ccc9870e05362f0e67e49d6d3",
   "telemetry_bundle_sha256": "3a2ccdce283bbfbf0eff25bc5e09b4b305ae3dfc7acc15687d3b5b5811ba92e8",
   "template_sha256": "119698b68d98d2c311dd336321852a9fbd04cad1d326f5cec939c3094bc4ced3",
-  "worker_sha256": "4b41ac2d79208e08c12d3ac135ae166814b0be9ec7c8896724997b1ff2420a47"
+  "worker_sha256": "fea8dd31185bbc5c65aadb3ac35338f35f197d59cdcab27116a91e30f0c8ce29"
 }
