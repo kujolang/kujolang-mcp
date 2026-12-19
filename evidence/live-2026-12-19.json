@@ -1,0 +1,354 @@
+{
+  "checked_at": "2026-12-19T08:03:00.576Z",
+  "endpoint": "https://mcp.kujolang.ai/mcp",
+  "result": "passed",
+  "catalog_revision": "21e726de2568cf9f151faa1c7ba6caea5ea54db81c419613c06431c30b2d2e66",
+  "catalog_content_digest": "9b8b6dd9a82135683509c716a8f70f668cd8e219cf95c14c8011b5910a55c7ed",
+  "worker_sha256": "ecfd16f6b86e2d57a7bb62bc7e89e58a7d0f8a0f9687fa441bb89749f9f40cd3",
+  "runtime_version": "1.10.0",
+  "items_compared": 248,
+  "installer_profiles_compared": 6,
+  "health": {
+    "status": "ok",
+    "server": "kujolang-mcp",
+    "version": "0.2.0",
+    "catalog": {
+      "projects": 68,
+      "skills": 135,
+      "total": 248,
+      "workflows": 45
+    },
+    "catalog_source_version": "1.3.1",
+    "catalog_revision": "21e726de2568cf9f151faa1c7ba6caea5ea54db81c419613c06431c30b2d2e66"
+  },
+  "checks": [
+    {
+      "method": "tools/list",
+      "params": {},
+      "response_sha256": "0a6075f9373e6838ca0f0853eafef6f958be8a588a12946c0850ea544abbff15"
+    },
+    {
+      "method": "resources/list",
+      "params": {},
+      "response_sha256": "1d5e831478c03b435170c2dc33f9dccd7d0029a5d85e266bf394686915052a4e"
+    },
+    {
+      "method": "prompts/list",
+      "params": {},
+      "response_sha256": "064dabeb7e18bc99b0e3ce331ef6a5f098099e5feb4afd0656aed6913a3f54b2"
+    },
+    {
+      "method": "resources/read",
+      "params": {
+        "uri": "kujolang://catalog/projects"
+      },
+      "response_sha256": "c5e50aa10ff9371d0636791fd5a99d7573b1dccb8c8f2390cb0ef7b011283ebb"
+    },
+    {
+      "method": "resources/read",
+      "params": {
+        "uri": "kujolang://catalog/skills"
+      },
+      "response_sha256": "f5aedb8daa471d8dc11f54f786f0f0d17479a0a2df2c48b275aef7fe3ba3123e"
+    },
+    {
+      "method": "resources/read",
+      "params": {
+        "uri": "kujolang://catalog/workflows"
+      },
+      "response_sha256": "fa75d024a853a00d01fe765ac4bf0e7b600932d86b8bafbe6d222fd88c25b036"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_kujo_overview",
+        "arguments": {}
+      },
+      "response_sha256": "64eec434ab81c7612745d8c5394d025a8824802501b2b4e51eb1a983d6ee58cb"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_installation",
+        "arguments": {
+          "profile": "agent"
+        }
+      },
+      "response_sha256": "b82034f82d6011140011dcc911c30c297d02a3830b51dd2c3d8a28c671c483e9"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_installation",
+        "arguments": {
+          "profile": "ai"
+        }
+      },
+      "response_sha256": "147bfc45bff91757dff1752f3fa40a8663a3771ef6807573c415bd1142d658e4"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_installation",
+        "arguments": {
+          "profile": "core"
+        }
+      },
+      "response_sha256": "a1758227d15daeec8f5bc4e78ff806a497a93c4d20e2d78a890b02b4ec4335ff"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_installation",
+        "arguments": {
+          "profile": "operating"
+        }
+      },
+      "response_sha256": "5261506e7ef84db38470b3097ef962e2209ba9c74c8c7e4f1c035858a2a17775"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_installation",
+        "arguments": {
+          "profile": "quality"
+        }
+      },
+      "response_sha256": "3958cefdd767a3ac1c04a891c9691fa770888aa9bf9958bd91ab539c3582efd6"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_installation",
+        "arguments": {
+          "profile": "showcases"
+        }
+      },
+      "response_sha256": "b558ee9af2385efbbc2a15ba0c5990fbf8c484b576286e842418d20eaf212c2f"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_catalog_item",
+        "arguments": {
+          "slug": "source"
+        }
+      },
+      "response_sha256": "a2a46f6e4eb007590f9baae724589b2f1e6c070ea1a179e347ece1f3ecfaf687"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_catalog_item",
+        "arguments": {
+          "slug": "intake"
+        }
+      },
+      "response_sha256": "ccfa440d1ca71945990de4a5a6a1d5b148edc3d7175c217e403de6040e282bce"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_catalog_item",
+        "arguments": {
+          "slug": "cms"
+        }
+      },
+      "response_sha256": "ceac8ddafd25ad61e1559e76299b57f64bb1a24d9fd038f54c3584be4929c41b"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_catalog_item",
+        "arguments": {
+          "slug": "agent-city"
+        }
+      },
+      "response_sha256": "cec68f9d47f8edd31ee0e4b4ef77634623dfc37994e85fa97d24da2287cf237f"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_catalog_item",
+        "arguments": {
+          "slug": "kujo"
+        }
+      },
+      "response_sha256": "568af1129c5945a3ed42dccb3cd2dab8b9b7688b000d7aecda8164e41f17661b"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_catalog_item",
+        "arguments": {
+          "slug": "ai-sdk"
+        }
+      },
+      "response_sha256": "34d4ec20749cdb0b5b589f200e40ead547a4d705e5e5a596d8ac76a005f35276"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_catalog_item",
+        "arguments": {
+          "slug": "kennel"
+        }
+      },
+      "response_sha256": "33b43cf76e4f57bb298137ec34c49fc7e70ac11236edc9f2f65d8b442dbf11a2"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_catalog_item",
+        "arguments": {
+          "slug": "commerce"
+        }
+      },
+      "response_sha256": "8dd6beec6f245f49f6f5507498141d2f7e0b0e166cbcc4d7cabbe82f6b704f2e"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_catalog_item",
+        "arguments": {
+          "slug": "kujo-pi"
+        }
+      },
+      "response_sha256": "4e5a9cbabed2e8d8728fdcbfbe7d1d4273aac4b04f7699dc038cfacf167d2467"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_catalog_item",
+        "arguments": {
+          "slug": "kujo-opencode"
+        }
+      },
+      "response_sha256": "30ea03d0491ac2d94a3660b13f29319a9cb0acb1a5d515ede2e2d6cae1afb424"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_catalog_item",
+        "arguments": {
+          "slug": "bb-kujo"
+        }
+      },
+      "response_sha256": "c4947fa4cdcbf349a832925c424f4c73eae127cbf6fb4d6479644bc2f7c29d79"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_catalog_item",
+        "arguments": {
+          "slug": "kujo-cmd"
+        }
+      },
+      "response_sha256": "d3c98eff079ce92b985e3c7b0e55e2c4393a49ca6257abf2e5779e754ad200b2"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_catalog_item",
+        "arguments": {
+          "slug": "paperclip"
+        }
+      },
+      "response_sha256": "bc0456b838ba69b8e26e97800863de33bf8d2e78e5f2fa9420e112e389805dc7"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_catalog_item",
+        "arguments": {
+          "slug": "watchdog"
+        }
+      },
+      "response_sha256": "a83cf3b9667342d585749fa67d4c9955b161430eee4463ffa1d4666074ad0999"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_catalog_item",
+        "arguments": {
+          "slug": "ssg"
+        }
+      },
+      "response_sha256": "c4e32c9ac96d318a4ca9ff71e54182139138ff4b1999fac85a36a657462b12cc"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_catalog_item",
+        "arguments": {
+          "slug": "videoops-quality-review"
+        }
+      },
+      "response_sha256": "0c5737dd627c5df43a1744e8350979839d4cef793aee8e39dc20a6f117bdc15d"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_kujo_quickstart",
+        "arguments": {}
+      },
+      "response_sha256": "3f9b6511df3c8e6a670e7b06d266624db7e9b5d1d20464c481fb605db5a70c19"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_kujo_quickstart",
+        "arguments": {
+          "recipe": "agent-approval"
+        }
+      },
+      "response_sha256": "eaacc67226dbbdff537863b59d1164a79a182b5b7f505e8f20f4036e2cf26738"
+    },
+    {
+      "method": "resources/read",
+      "params": {
+        "uri": "kujolang://quickstarts/agent-approval"
+      },
+      "response_sha256": "4d5a8c67253895295e1c080920d148aeb2e40bf7a9d783a7fdda1f262bb00137"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_kujo_quickstart",
+        "arguments": {
+          "recipe": "deterministic-eval"
+        }
+      },
+      "response_sha256": "51f03a381e478a1eaca3aee84a51b884b325b35ace9667214235933ae64869f5"
+    },
+    {
+      "method": "resources/read",
+      "params": {
+        "uri": "kujolang://quickstarts/deterministic-eval"
+      },
+      "response_sha256": "93c37f7e06e1b01a44fc8993407c7d36f3246f678c63d4f6604ce4b0bc4f1bfb"
+    },
+    {
+      "method": "tools/call",
+      "params": {
+        "name": "get_kujo_quickstart",
+        "arguments": {
+          "recipe": "webops-review"
+        }
+      },
+      "response_sha256": "c61acd6b557a22066cc629ac57093221d5415beeb68726da8abc8fda92336ca9"
+    },
+    {
+      "method": "resources/read",
+      "params": {
+        "uri": "kujolang://quickstarts/webops-review"
+      },
+      "response_sha256": "78346c1a4219b350a67e3dedf3681f6f818a1d01ee655f8cd9e958d72d9b3227"
+    },
+    {
+      "method": "server/discover",
+      "params": {},
+      "response_sha256": "daf013cf94e73d986c7735c2720666389e6d435d0b80a5862579edaba18487d8"
+    }
+  ]
+}
