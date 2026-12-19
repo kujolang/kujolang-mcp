@@ -200,13 +200,13 @@
       "category": "Primitives",
       "description": "Check agent outputs, commands, HTTP, JSON and workflow artifacts with declared assertions and CI-friendly verdicts.",
       "github_url": "https://github.com/kujolang/eval",
-      "install_command": "kennel add eval",
+      "install_command": "kennel add eval@2.0.0",
       "keywords": "Eval, Kujo ecosystem, Primitive, Verification",
       "kind": "project",
-      "last_updated": "2026-10-14",
-      "latest_release_url": "https://github.com/kujolang/eval/releases/tag/v1.1.0",
+      "last_updated": "2026-12-14",
+      "latest_release_url": "https://github.com/kujolang/eval/releases/tag/v2.0.0",
       "launch_story": "An independent acceptance layer that makes success criteria executable.",
-      "release_status": "Version identifies the published release. The Kennel command selects the latest stable registry package; see scope_note for release boundaries.",
+      "release_status": "Eval 2.0.0 is published. The pinned Kennel package requires Kujo 1.10.0 or newer.",
       "scope_note": "Eval verifies declared checks; it is only as complete as the suite and policies a project defines.",
       "slug": "eval",
       "source_path": "content/ecosystem/13-eval.md",
@@ -215,7 +215,7 @@
         "Verification"
       ],
       "title": "Eval",
-      "version": "1.1.0",
+      "version": "2.0.0",
       "website_url": "https://kujolang.ai/ecosystem/eval/"
     },
     {
@@ -1213,16 +1213,16 @@
     },
     {
       "category": "Showcase",
-      "description": "Browser-native slide decks with static routes, reading and print editions, presenter tools, and optional motion.",
+      "description": "Presentations 0.4.0 adds 102 new decks to the four original demos. Explore 106 browser-native decks, download the source, or upgrade to SiteKit 1.3.0.",
       "github_url": "https://github.com/kujolang/presentations",
-      "install_command": "git clone https://github.com/kujolang/presentations.git",
+      "install_command": "git clone --branch v0.4.0 --depth 1 https://github.com/kujolang/presentations.git",
       "keywords": "Kujo Presentations, browser-native slide decks, static presentation site, presentation generator, presenter console, accessible reading edition",
       "kind": "project",
-      "last_updated": "2026-10-22",
-      "latest_release_url": "https://github.com/kujolang/presentations/releases/tag/v0.3.1",
+      "last_updated": "2026-12-16",
+      "latest_release_url": "https://github.com/kujolang/presentations/releases/tag/v0.4.0",
       "launch_story": "Turn structured deck source into static slide URLs, an overview, a reading edition, print output, and presenter tools without locking content inside a presentation app.",
       "release_status": "Version identifies the published preview source release. The npm package remains private; clone the repository to use the authoring and build tools.",
-      "scope_note": "Presentations 0.3.1 is a source-distributed preview. Native authoring and builds are verified on macOS and Linux, not Windows; hosting, access control, factual review, and human accessibility and language review remain deployment responsibilities.",
+      "scope_note": "Presentations 0.4.0 is a source-distributed preview. Native authoring and builds are verified on macOS and Linux, not Windows; hosting, access control, factual review, and human accessibility and language review remain deployment responsibilities.",
       "slug": "presentations",
       "source_path": "content/ecosystem/58-presentations.md",
       "tags": [
@@ -1231,7 +1231,7 @@
         "Presentations"
       ],
       "title": "Presentations",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "website_url": "https://kujolang.ai/ecosystem/presentations/"
     },
     {
@@ -5019,10 +5019,10 @@
   ],
   "schema_version": "kujolang-mcp/catalog-v1",
   "source": {
-    "content_sha256": "989ca672c2ab71991b98b88e66c0da36c5a63d8c045cf5f63a36950d9a5913b5",
+    "content_sha256": "9b8b6dd9a82135683509c716a8f70f668cd8e219cf95c14c8011b5910a55c7ed",
     "name": "Kujolang.ai",
     "repository": "https://github.com/kujolang/kujolang.ai",
-    "snapshot_sha256": "411d51299344a20ae3b36ced5410272ed2ef15b63da0d0a1293011eb04d15733",
+    "snapshot_sha256": "21e726de2568cf9f151faa1c7ba6caea5ea54db81c419613c06431c30b2d2e66",
     "url": "https://kujolang.ai",
     "version": "1.3.1"
   }
