@@ -42,7 +42,7 @@ const resources=(await request('resources/list',{})).result.resources;
 const manifest=JSON.parse(await readFile('mcp.manifest.json','utf8'));
 assert.deepEqual(list.result.tools.map(tool=>tool.name),manifest.tools.map(tool=>tool.name));
 assert.deepEqual(resources.map(resource=>resource.uri),manifest.resources);
-for(const args of [{},...ids.map(recipe=>({recipe})),{recipe:'agent-approval',kujo_version:'v1.10.0'},
+for(const args of [{},...ids.map(recipe=>({recipe})),{recipe:'agent-approval',kujo_version:'v1.11.0'},
  {recipe:'agent-approval',kujo_version:'1.9.0'},{recipe:'__proto__'},{recipe:'x'.repeat(65)},{recipe:1},{extra:true}]){
  const params={name:quickstart,arguments:args};
  const actual=(await request('tools/call',params)).result;
@@ -59,7 +59,7 @@ for(const args of [{},...ids.map(recipe=>({recipe})),{recipe:'agent-approval',ku
   assert.deepEqual(JSON.parse(resource.text),recipe);
   assert.deepEqual(JSON.parse(native('resources/read',params).result.contents[0].text),recipe);
  }
- if(args.kujo_version)assert.equal(actual.structuredContent.version_check,args.kujo_version==='v1.10.0'?'tested':'unverified');
+ if(args.kujo_version)assert.equal(actual.structuredContent.version_check,args.kujo_version==='v1.11.0'?'tested':'unverified');
 }
 const modernPayload={jsonrpc:'2.0',id:3,method:'tools/call',params:{name:quickstart,arguments:{recipe:'agent-approval'},
  _meta:{'io.modelcontextprotocol/protocolVersion':'2026-07-28','io.modelcontextprotocol/clientInfo':{name:'quickstart-check',version:'1'},'io.modelcontextprotocol/clientCapabilities':{}}}};

@@ -8,7 +8,7 @@ export func quickstart_recipes() {
             "catalog_slugs": ["kujo", "agents-sdk"],
             "package_version": "1.1.3",
             "source_commit": "6c4a54e74855c605eea67253f6808b16b8c63086",
-            "prerequisites": ["Git", "Kujo 1.10.0", "Network access for the source checkout"],
+            "prerequisites": ["Git", "Kujo 1.11.0", "Network access for the source checkout"],
             "setup_commands": ["git clone --depth 1 --branch v1.1.3 https://github.com/kujolang/agents-sdk.git", "cd agents-sdk"],
             "steps": ["Review the local approval example and its deny-all fixture.", "Run the bundled offline smoke runner from the checkout.", "Check the approval_agent record before wiring an actual approval provider."],
             "smoke": {
@@ -24,7 +24,7 @@ export func quickstart_recipes() {
             "catalog_slugs": ["kujo", "eval"],
             "package_version": "1.1.0",
             "source_commit": "71e66dff780d6930bcbe093c046bf31aa26411df",
-            "prerequisites": ["Git", "Kujo 1.10.0", "Network access for the source checkout"],
+            "prerequisites": ["Git", "Kujo 1.11.0", "Network access for the source checkout"],
             "setup_commands": ["git clone --depth 1 --branch v1.1.0 https://github.com/kujolang/eval.git", "cd eval"],
             "steps": ["Review the bundled release-gate suite.", "Run the suite from the checkout.", "Use the JSON result and local output directory to inspect failures."],
             "smoke": {
@@ -40,7 +40,7 @@ export func quickstart_recipes() {
             "catalog_slugs": ["kujo", "lens", "webops-accessibility-review"],
             "package_version": "1.1.1",
             "source_commit": "85778065ca329c93293b387a0e7011437b6d0c60",
-            "prerequisites": ["Git", "Kujo 1.10.0", "A Node version supported by Lens bridge/package.json", "Python 3", "Bash", "Network access for the checkout and browser dependencies"],
+            "prerequisites": ["Git", "Kujo 1.11.0", "A Node version supported by Lens bridge/package.json", "Python 3", "Bash", "Network access for the checkout and browser dependencies"],
             "setup_commands": ["git clone --depth 1 --branch v1.1.1 https://github.com/kujolang/lens.git", "cd lens", "npm ci --prefix bridge", "npm run install-browser --prefix bridge", "mkdir -p .quickstart-site"],
             "fixture": {
                 "path": ".quickstart-site/index.html",
@@ -62,7 +62,7 @@ export func quickstart_documents(catalog) {
     documents := {}
     for recipe in quickstart_recipes() {
         recipe["catalog_revision"] := catalog["source"]["snapshot_sha256"]
-        recipe["tested_kujo_version"] := "1.10.0"
+        recipe["tested_kujo_version"] := "1.11.0"
         recipe["resource_uri"] := "kujolang://quickstarts/" + recipe["id"]
         recipe["setup_note"] := "Start in a fresh workspace. Review the commands before running them locally. Confirm the checkout matches source_commit."
         recipe["missing_kujo"] := {"url": "https://kujolang.ai/ecosystem/kujo/", "tool": "get_installation", "arguments": {"profile": "core"}}

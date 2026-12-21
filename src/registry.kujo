@@ -78,7 +78,7 @@ export func list_tools() {
             "description": "Get a reviewed first-run recipe with setup commands, source links, and a smoke check. Omit recipe to list agent-approval, deterministic-eval, and webops-review.",
             "inputSchema": object_schema("Quickstart recipe", {
                 "recipe": string_schema("Published quickstart ID", null, 64),
-                "kujo_version": string_schema("Optional installed Kujo version, for example 1.10.0", null, 32)
+                "kujo_version": string_schema("Optional installed Kujo version, for example 1.11.0", null, 32)
             }, []),
             "annotations": read_only_annotations("Get a Kujo Quickstart")
         },
