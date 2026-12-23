@@ -10,8 +10,8 @@ async function request(method,params){const response=await worker.fetch(new Requ
 function native(method,params){const result=spawnSync(process.env.KUJO_BIN||'kujo',['run','server.kujo','--interpreter','--','--request',JSON.stringify({jsonrpc:'2.0',id:1,method,params})],{encoding:'utf8',maxBuffer:4000000});assert.equal(result.status,0,result.stderr);return JSON.parse(result.stdout)}
 for(const slug of ['software-factory','cms','kujo','kennel','commerce','kujo-pi','kujo-opencode','bb-kujo','kujo-cmd','paperclip','watchdog','ssg','videoops-quality-review']){const params={name:'get_catalog_item',arguments:{slug}};const actual=await request('tools/call',params);assert.equal(actual.result.isError,false);assert.deepEqual(actual.result.structuredContent,native('tools/call',params).result.structuredContent)}
 const factory=(await request('tools/call',{name:'get_catalog_item',arguments:{slug:'software-factory'}})).result.structuredContent;
-assert.equal(factory.version,'0.2.0');
-assert.match(factory.install_command,/git clone --branch 0\.2\.0/);
+assert.equal(factory.version,'0.2.1');
+assert.match(factory.install_command,/git clone --branch 0\.2\.1/);
 assert.ok(!Object.values(catalog.installation.profile_commands).some(command=>String(command).includes('software-factory')));
 for(const profile of Object.keys(catalog.installation.profile_commands)){const params={name:'get_installation',arguments:{profile}};const actual=await request('tools/call',params),other=native('tools/call',params);assert.equal(actual.result.isError,false);assert.deepEqual(actual.result.structuredContent.members,other.result.structuredContent.members);assert.equal(actual.result.structuredContent.command,other.result.structuredContent.command)}
 const overview=await request('tools/call',{name:'get_kujo_overview',arguments:{}});assert.equal(overview.result.structuredContent.runtime_version,catalog.items.find(i=>i.slug==='kujo').version);assert.equal(overview.result.structuredContent.runtime_version,native('tools/call',{name:'get_kujo_overview',arguments:{}}).result.structuredContent.runtime_version);
