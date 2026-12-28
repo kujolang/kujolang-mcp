@@ -56,3 +56,12 @@ test "search deduplicates attacker-controlled repeated terms" {
     assert_true(len(results) > 0)
     assert_equal(results[0]["matched_terms"], ["mcp"])
 }
+
+test "transactional email discovery points to the local preview" {
+    catalog := load_catalog("data/catalog.json")
+    results := search_catalog(catalog, "transactional email", "project", "", 5)
+    assert_equal(results[0]["item"]["slug"], "email")
+    email := find_catalog_item(catalog, "email")
+    assert_equal(email["website_url"], "https://kujolang.ai/ecosystem/email/")
+    assert_equal(email["latest_release_url"], "https://github.com/kujolang/email/releases/tag/v" + email["version"])
+}

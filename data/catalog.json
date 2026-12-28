@@ -1,8 +1,8 @@
 {
   "counts": {
-    "projects": 68,
+    "projects": 69,
     "skills": 135,
-    "total": 248,
+    "total": 249,
     "workflows": 45
   },
   "installation": {
@@ -1493,6 +1493,30 @@
       "title": "Kujo OpenClaw",
       "version": "0.11.1",
       "website_url": "https://kujolang.ai/ecosystem/kujo-openclaw/"
+    },
+    {
+      "category": "Tooling",
+      "description": "Queue transactional email locally, repeat a request without duplicating a receipt, and inspect delivery state through the Kujo CLI, SDKs or MCP adapter.",
+      "github_url": "https://github.com/kujolang/email",
+      "install_command": "git clone --depth 1 --branch v0.1.0 https://github.com/kujolang/email.git",
+      "keywords": "Kujo Email, transactional email, SMTP, HTTPS, local mail queue, idempotency, suppression, MCP",
+      "kind": "project",
+      "last_updated": "2026-12-28",
+      "latest_release_url": "https://github.com/kujolang/email/releases/tag/v0.1.0",
+      "launch_story": "What happens if checkout submits a receipt twice? Run the same request twice and inspect the local queue before connecting a mail server.",
+      "release_status": "Download the v0.1.0 source preview from GitHub and run it with Kujo 1.11.0.",
+      "scope_note": "Developer preview for local evaluation. Public SMTP, Internet delivery and production capacity remain uncertified.",
+      "slug": "email",
+      "source_path": "content/ecosystem/70-email.md",
+      "tags": [
+        "Tools",
+        "email",
+        "SMTP",
+        "MCP"
+      ],
+      "title": "Kujo Email",
+      "version": "0.1.0",
+      "website_url": "https://kujolang.ai/ecosystem/email/"
     },
     {
       "category": "Factories",
@@ -5019,10 +5043,10 @@
   ],
   "schema_version": "kujolang-mcp/catalog-v1",
   "source": {
-    "content_sha256": "08738525360cf1a26c189739cd6b22cc23f9ba26a92919ad5b73824c8d35860c",
+    "content_sha256": "57cf1ccaefae3bf58754fdbedad0eddeff650121d71fdd4641b8b19f254e0d2f",
     "name": "Kujolang.ai",
     "repository": "https://github.com/kujolang/kujolang.ai",
-    "snapshot_sha256": "3f236ec3876a1d00624fb459a7a601a6677e92303142b2cfdfc569ded1888424",
+    "snapshot_sha256": "c7e05f833b6e5afd9b5c74ee1733735b42461239d36fa090f99c874eacbb2aca",
     "url": "https://kujolang.ai",
     "version": "1.3.1"
   }
