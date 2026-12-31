@@ -90,14 +90,14 @@
       "category": "Primitives",
       "description": "The VM-first programming language and runtime for AI-native software, local-first automation, agentic workflows, and practical scripting.",
       "github_url": "https://github.com/kujolang/kujo",
-      "install_command": "curl -fsSL https://kujolang.ai/install.sh | KUJO_RELEASE_VERSION=v1.11.0 bash",
+      "install_command": "curl -fsSL https://kujolang.ai/install.sh | KUJO_RELEASE_VERSION=v1.12.0 bash",
       "keywords": "Kujo, Kujo ecosystem, Core, Language",
       "kind": "project",
-      "last_updated": "2026-12-21",
-      "latest_release_url": "https://github.com/kujolang/kujo/releases/tag/v1.11.0",
+      "last_updated": "2026-12-31",
+      "latest_release_url": "https://github.com/kujolang/kujo/releases/tag/v1.12.0",
       "launch_story": "The ecosystem core: readable source, explicit capabilities, deterministic tooling contracts, and strong native APIs.",
       "release_status": "Version identifies the latest published GitHub Release. Unpinned clone commands select default-branch source; see scope_note for release boundaries.",
-      "scope_note": "Kujo 1.11.0 is released for Linux x64/arm64, macOS x64/arm64 and Windows x64 through native archives and npm. Use kujo find for file discovery and experimental kujo grep for text search. Wave C beta and Wave D alpha remain experimental; participant SDK packages remain private/unpublished.",
+      "scope_note": "Kujo 1.12.0 is released for Linux x64/arm64, macOS x64/arm64 and Windows x64 through native archives and npm. Use kujo find for file discovery and kujo grep for text search. Wave C beta and Wave D alpha remain opt-in; participant SDK packages remain private/unpublished.",
       "slug": "kujo",
       "source_path": "content/ecosystem/01-kujo.md",
       "tags": [
@@ -105,7 +105,7 @@
         "Language"
       ],
       "title": "Kujo",
-      "version": "1.11.0",
+      "version": "1.12.0",
       "website_url": "https://kujolang.ai/ecosystem/kujo/"
     },
     {
@@ -163,7 +163,7 @@
       "latest_release_url": "https://github.com/kujolang/agents-sdk/releases/tag/v1.1.4",
       "launch_story": "Build local agents with explicit tools, approvals, state, and run evidence.",
       "release_status": "The install command pins the published GitHub release.",
-      "scope_note": "Version 1.1.3 hardens approvals, state recovery, storage, retries, and token accounting while preserving public contracts. Use Kujo 1.6.0+ and Kennel 1.1.0+. Controlled Ability handoffs remain experimental; the host owns provider permissions and cost governance.",
+      "scope_note": "Version 1.1.3 hardens approvals, state recovery, storage, retries, and token accounting while preserving public contracts. Use Kujo 1.6.0+ and Kennel 1.1.0+. Controlled Ability handoffs remain opt-in; the host owns provider permissions and cost governance.",
       "slug": "agents-sdk",
       "source_path": "content/ecosystem/11-agents-sdk.md",
       "tags": [
@@ -229,7 +229,7 @@
       "latest_release_url": "https://github.com/kujolang/dispatch/releases/tag/v1.4.2",
       "launch_story": "Dispatch 1.4.2 routes bounded AI work through policy constraints, approvals, resumable state, and inspectable evidence.",
       "release_status": "Version identifies the published release. The Kennel command selects the latest stable registry package; see scope_note for release boundaries.",
-      "scope_note": "Dispatch 1.4.2 requires Kujo 1.11.0. Durable review, process-owned locks, policy-preserving resume and evidence inspection are included. Wave C beta assurance and Wave D alpha interoperability remain experimental and opt-in.",
+      "scope_note": "Dispatch 1.4.2 requires Kujo 1.11.0. Durable review, process-owned locks, policy-preserving resume and evidence inspection are included. Wave C beta assurance and Wave D alpha interoperability remain opt-in.",
       "slug": "dispatch",
       "source_path": "content/ecosystem/14-dispatch.md",
       "tags": [
@@ -354,11 +354,11 @@
       "category": "Tooling",
       "description": "A local-first bridge that installs Kujo Abilities, Agent Skills, scoped agents, approvals, receipts, and browser QA in Command Code.",
       "github_url": "https://github.com/kujolang/kujo-cmd",
-      "install_command": "npx github:kujolang/kujo-cmd#v0.3.2 setup",
+      "install_command": "npx github:kujolang/kujo-cmd#v0.3.3 setup",
       "keywords": "Kujo CMD, Command Code integration, Kujo MCP tools, local agent tools, Command Code agents",
       "kind": "project",
-      "last_updated": "2026-12-23",
-      "latest_release_url": "https://github.com/kujolang/kujo-cmd/releases/tag/v0.3.2",
+      "last_updated": "2026-12-31",
+      "latest_release_url": "https://github.com/kujolang/kujo-cmd/releases/tag/v0.3.3",
       "launch_story": "Bring Kujo's reviewed tools into Command Code through one local MCP server without replacing either system's permission boundary.",
       "release_status": "The install command pins the published GitHub tag.",
       "scope_note": "Kujo CMD installs and projects local Kujo capabilities; it does not choose models, proxy provider traffic, or turn Command Code identity metadata into verified identity. Mutating and external effects still require Kujo approval and the host's separate permission check.",
@@ -370,7 +370,7 @@
         "MCP"
       ],
       "title": "Kujo CMD",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "website_url": "https://kujolang.ai/ecosystem/kujo-cmd/"
     },
     {
@@ -892,7 +892,7 @@
       "latest_release_url": "https://github.com/kujolang/ssg/releases/tag/v1.2.2",
       "launch_story": "An agent-inspectable publishing pipeline where content and generated output remain visible.",
       "release_status": "Version identifies the published release. The Kennel command selects the latest stable registry package; see scope_note for release boundaries.",
-      "scope_note": "SSG 1.2.1 hardens publication boundaries and requires esbuild 0.28.2 for minified builds. Experimental public read-only WebMCP remains enabled by default with ten local Ability workflows. The independently versioned Ability pack is 1.0.0; builds require approval and keyed idempotency. No hosted deployment service or deploy Ability is included.",
+      "scope_note": "SSG 1.2.1 hardens publication boundaries and requires esbuild 0.28.2 for minified builds. Public read-only WebMCP remains enabled by default with ten local Ability workflows. The independently versioned Ability pack is 1.0.0; builds require approval and keyed idempotency. No hosted deployment service or deploy Ability is included.",
       "slug": "ssg",
       "source_path": "content/ecosystem/43-ssg.md",
       "tags": [
@@ -1290,8 +1290,8 @@
       "last_updated": "2026-11-10",
       "latest_release_url": "https://github.com/kujolang/source/releases/tag/v0.2.0",
       "launch_story": "Make the path from an agent's proposal to accepted code explicit and inspectable.",
-      "release_status": "Published MIT feature release. Experimental 0.x software; publication does not certify production readiness.",
-      "scope_note": "Source 0.2.0 is an experimental self-hosted Node.js application. Use Git and npm, not kennel add. Local demos use scripted contributors. The Cloudflare profile runs review locally and canonical Git on Artifacts. Exposed deployments require the documented storage, TLS and writer controls.",
+      "release_status": "Published MIT feature release. Early 0.x software; publication does not certify production readiness.",
+      "scope_note": "Source 0.2.0 is a self-hosted Node.js application in preview. Use Git and npm, not kennel add. Local demos use scripted contributors. The Cloudflare profile runs review locally and canonical Git on Artifacts. Exposed deployments require the documented storage, TLS and writer controls.",
       "slug": "source",
       "source_path": "content/ecosystem/61-source.md",
       "tags": [
@@ -1409,7 +1409,7 @@
       "latest_release_url": "https://github.com/kujolang/kujo-gemini-cli/releases/tag/v0.9.3",
       "launch_story": "Check a file against an approved checksum, see whether it passed, and keep the receipt.",
       "release_status": "Gemini CLI 0.71.1 passed on Linux with scripted responses.",
-      "scope_note": "Use Gemini CLI 0.71.1, Kujo 1.11.0, and Node.js 22 or later. Live model runs use your Gemini CLI authentication.",
+      "scope_note": "Use Gemini CLI 0.71.1, Kujo 1.12.0, and Node.js 22 or later. Live model runs use your Gemini CLI authentication.",
       "slug": "kujo-gemini-cli",
       "source_path": "content/ecosystem/66-kujo-gemini-cli.md",
       "tags": [
@@ -1504,7 +1504,7 @@
       "last_updated": "2026-12-28",
       "latest_release_url": "https://github.com/kujolang/email/releases/tag/v0.1.0",
       "launch_story": "What happens if checkout submits a receipt twice? Run the same request twice and inspect the local queue before connecting a mail server.",
-      "release_status": "Download the v0.1.0 source preview from GitHub and run it with Kujo 1.11.0.",
+      "release_status": "Download the v0.1.0 source preview from GitHub and run it with Kujo 1.12.0.",
       "scope_note": "Developer preview for local evaluation. Public SMTP, Internet delivery and production capacity remain uncertified.",
       "slug": "email",
       "source_path": "content/ecosystem/70-email.md",
@@ -5043,10 +5043,10 @@
   ],
   "schema_version": "kujolang-mcp/catalog-v1",
   "source": {
-    "content_sha256": "68570a8feafff1a94430404d1703b65e73bdb704355c343c9b3b3c08de5971e6",
+    "content_sha256": "0f5aab4ac448a44f2f5a62f66da5d80c84d23550acac722bcb4fe5a35691eca9",
     "name": "Kujolang.ai",
     "repository": "https://github.com/kujolang/kujolang.ai",
-    "snapshot_sha256": "c13307855daa91ef86450a227f3057c8f52caf2717aa20f190d752eb996ea155",
+    "snapshot_sha256": "03ed48c68ccbb35dc038ad4014e2faed86cf1b4abab9682bccbfbdaa84a47f5c",
     "url": "https://kujolang.ai",
     "version": "1.3.1"
   }
