@@ -5,12 +5,12 @@
     "framework_template_sha256": "119698b68d98d2c311dd336321852a9fbd04cad1d326f5cec939c3094bc4ced3",
     "kujo_version": "v1.12.0",
     "schema_version": 1,
-    "website_commit": "3364613229f5b814c37f39370f9a70572afdd3b8",
+    "website_commit": "8a3ebf0519a5f2b5a94894307c0526cbfce479d1",
     "website_repository": "kujolang/kujolang.ai"
   },
   "catalog": "data/catalog.json",
-  "catalog_content_digest": "ce5ba88bbe0d3fdaca1c3e38a7fdf139bceb72d9ac7d14e316cb46ee5b0cd631",
-  "catalog_revision": "10fc4de4c2bd4cb36bf3a3a4ebfdacde86bded7acd7b412df1d3a91c6d64a5c4",
+  "catalog_content_digest": "481c0419601ed87ffb342205639de7a546f010901b5ab35df0e5f09551104219",
+  "catalog_revision": "b1216dc3003125f101631cf3fd1209415af6746489f075c314af9567b21841f4",
   "catalog_source_sha256": "27e4c21011c4785df67d81e807fe00953b21c6cde84bb20489afc6b0636bc28f",
   "documentation_source_sha256": "c53a7bcc3a2ffb0a7e208af620c5e3745fc1b4ddadbe83d446cafbeeb8a3cc27",
   "framework": "kujolang/mcp",
@@ -20,7 +20,7 @@
   "generator_sha256": "fb14e1749de4fdff264f7365993721c2ebbf0ce76117dec959e8ee4b44dd6017",
   "generator_version": "4",
   "json_numbers_source_sha256": "3eceb7f0d935b69899501a61e2780d4565e81d29c4600e31632e9b111f21d862",
-  "parity_fixtures_sha256": "3a90a400f13f4c066ef9d9afe4bf164ecf922c38a859171b51b0b2a0f737a58a",
+  "parity_fixtures_sha256": "a6b2ef26426d4cc74e038ea05f0b39ee22e1a1fd682f720dff435fe6628a1ef3",
   "protocol_source_sha256": "8f3d2d71db5213a314e55d508bf3da0c284e2cd109625feb0a4356ddb525c200",
   "quickstarts_source_sha256": "1b739356ef24f85e6fe811ca27fa04fb7af62efbc04cd198d00a791714d8f691",
   "recommendations_source_sha256": "4236cfab65de4976fdb5833f52512df99b12e5cddca709f31208940239c8620e",
@@ -28,6 +28,6 @@
   "telemetry_bundle_sha256": "84ede4d9bc8b7b760313dce3a3dd61622955628a899dc6851656f207f53799b8",
   "template_sha256": "119698b68d98d2c311dd336321852a9fbd04cad1d326f5cec939c3094bc4ced3",
   "worker_search_sha256": "dfc040d660465fb9b9ea73d9e0e5e55dcb1014eec7b391526fe786311e4a93e0",
-  "worker_sha256": "5985f7e3de3ae3b9adaf0b53eda264221a2a83d5bc0fa1da74915f0b66d463d2",
+  "worker_sha256": "af6c4e9cd94f368effa76c55ecefe793aa9e5e38228c960b84b45d6d976db52d",
   "worker_tools_sha256": "049a56c7ef02cbf84647f6a2cdabe7e645f8d4cfe322f47d7ee8f25dc19664bc"
 }
