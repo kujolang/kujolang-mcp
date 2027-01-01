@@ -19,18 +19,14 @@ function quickstartTool(a) {
   return good({...data,version_check:tested ? 'tested' : 'unverified'});
 }
 
-function catalogPage(a) {
-  const {cursor, ...filters} = a;
-  const checked = baseTool('list_ecosystem', filters);
-  if (checked.isError) return checked;
+function catalogPage(a, kind, category, limit) {
   const token = stringArg(a, 'cursor', '', 256);
   if (token.error) return bad(token.error);
-  const {kind, category} = checked.structuredContent.filters;
   const rows = DATA.items.filter(item => matches(item, kind, category));
   const prefix = [DATA.source.snapshot_sha256, kind, category, ''].join(':');
   const start = token.value ? rows.findIndex((_, i) => token.value === prefix + (i + 1)) : 0;
   if (start < 0) return bad('Invalid or stale cursor. Restart without cursor.');
-  const items = rows.slice(start, start + (a.limit ?? 100)).map(publicItem);
+  const items = rows.slice(start, start + limit).map(publicItem);
   const end = start + items.length;
   return good({items, returned: items.length, total: rows.length, filters: {kind, category},
     has_more: end < rows.length, next_cursor: end < rows.length ? prefix + (end + 1) : ''});
@@ -45,6 +41,12 @@ const tool = (name, a) => {
   return recipe ? good({...item,recipe_id:recipe.id,recipe_package_version:recipe.package_version}) : result;
 };
 
+function matchingDocs(query) {
+  const words = ' ' + searchPhrase(query) + ' ';
+  return DATA.documentation.entries.filter(entry =>
+    entry.terms.some(t => words.includes(' ' + searchPhrase(t) + ' ')));
+}
+
 function searchDocs(a) {
   const extra = Object.keys(a).sort().find(k => !['query','kujo_version'].includes(k));
   if (extra !== undefined) return bad('unknown argument: ' + extra);
@@ -54,16 +56,13 @@ function searchDocs(a) {
   if (version.error) return bad(version.error);
   const docs = DATA.documentation;
   const supported = ['',docs.version,'v'+docs.version].includes(version.value);
-  const words = ' ' + searchPhrase(query.value) + ' ';
-  const results = supported ? docs.entries.filter(entry =>
-    entry.terms.some(t => words.includes(' ' + searchPhrase(t) + ' '))) : [];
+  const results = supported ? matchingDocs(query.value) : [];
   const status = !supported ? 'unverified_version' : results.length ? 'matched' : 'no_reviewed_match';
   return good({status,kujo_version:docs.version,returned:results.length,results});
 }
 
 const dispatchTool = (name, a) => {
   if (name === 'search_kujo_docs') return searchDocs(a);
-  if (name === 'list_ecosystem') return catalogPage(a);
   if (name === 'get_kujo_quickstart') return quickstartTool(a);
   const examples = DATA.registry.recovery_examples;
   if (!own(examples, name)) return baseTool(name, a);
@@ -105,28 +104,32 @@ const dispatchTool = (name, a) => {
   if (name === 'search_kujo_catalog' && data.returned === 0) {
     const recovery = (trimText(a.kind ?? '') || trimText(a.category ?? '')) ?
       {tool:name,arguments:{query:data.query,limit:10},message:'Retry without kind and category filters.'} :
-      searchDocs({query:data.query}).structuredContent.returned ?
+      matchingDocs(data.query).length ?
       {tool:'search_kujo_docs',arguments:{query:data.query},message:'Try a reviewed language example.'} :
       {tool:'list_ecosystem',arguments:{limit:10},message:'Try a shorter capability or browse the ecosystem.'};
     return good({...data,recovery});
   }
-  if (name === 'recommend_kujo_stack') {
-    const words = ' ' + searchPhrase(data.task) + ' ';
-    const routes = DATA.stacks.filter(r => r.phrases.some(p => words.includes(' ' + p + ' ')));
-    if (routes.length === 1) return good({...routes[0].data,task:data.task,
-      recommendations:routes[0].data.recommendations.slice(0,a.limit ?? 6)});
-    data.recommendations = data.recommendations.filter(row =>
-      row.matched_terms.some(term => !DATA.generic_terms.includes(term)));
-    data.method = 'Catalog matches only. No reviewed stack for this task.';
-    data.question = 'What specific output should the project produce?';
-    data.status = data.recommendations.length ? 'candidates' : 'no_reviewed_match';
-    if (data.recommendations.length) return good({...data,next_step:'Inspect each candidate with get_catalog_item before choosing.'});
-    if (searchDocs({query:data.task}).structuredContent.returned) {
-      return good({...data,next_step:'Try a reviewed language example.',
-        recovery:{tool:'search_kujo_docs',arguments:{query:data.task}}});
-    }
-    return good({...data,next_step:'Try a short capability search or browse the ecosystem.',
-      recovery:{tool:'list_ecosystem',arguments:{limit:10}}});
-  }
   return result;
 };
+
+function recommendStack(task, limit) {
+  const words = ' ' + searchPhrase(task) + ' ';
+  const routes = DATA.stacks.filter(r => r.phrases.some(p => words.includes(' ' + p + ' ')));
+  if (routes.length === 1) {
+    const plan = routes[0].data;
+    return good({...plan,task,recommendations:plan.recommendations.slice(0,limit)});
+  }
+  const recommendations = search(task,'','',limit).filter(row =>
+    row.matched_terms.some(term => !DATA.generic_terms.includes(term)));
+  const data = {task,recommendations,
+    method:'Catalog matches only. No reviewed stack for this task.',
+    question:'What specific output should the project produce?',
+    status:recommendations.length ? 'candidates' : 'no_reviewed_match'};
+  if (recommendations.length) return good({...data,next_step:'Inspect each candidate with get_catalog_item before choosing.'});
+  if ([...task].length <= 512 && matchingDocs(task).length) {
+    return good({...data,next_step:'Try a reviewed language example.',
+      recovery:{tool:'search_kujo_docs',arguments:{query:task}}});
+  }
+  return good({...data,next_step:'Try a short capability search or browse the ecosystem.',
+    recovery:{tool:'list_ecosystem',arguments:{limit:10}}});
+}

@@ -70,7 +70,15 @@ func replace_section(source, opening, closing, replacement) {
 }
 
 worker = replace_section(worker, "const terms = ", "const publicItem = ", "")
-worker = replace_section(worker, "const matches = ", "const list = ", read_file("src/cloudflare/catalog-search.js"))
+worker = replace_section(worker, "const matches = ", "const tools = ", read_file("src/cloudflare/catalog-search.js"))
+# Keep template argument validation. Dispatch before materializing legacy results.
+page_args := "list_ecosystem:['kind','category','limit']"
+assert(index_of(template, page_args) >= 0, "Worker page schema changed")
+worker = replace(worker, page_args, "list_ecosystem:['kind','category','limit','cursor']")
+worker = replace_section(worker, "    if(name==='list_ecosystem'){const items=list(", "    const results=search(query.value",
+    "    if(name==='list_ecosystem')return catalogPage(a,kind.value,category.value,limit.value);")
+worker = replace_section(worker, "    return good({task:task.value,recommendations:search(", "  if(name==='get_installation'){",
+    "    return recommendStack(task.value,limit.value);\n  }")
 webops_hook := "const query=q.value||'webops',capabilities=search('webops '+query,'','',limit.value,'webops-');return good({query,capabilities,returned:capabilities.length});"
 assert(index_of(template, webops_hook) >= 0, "Worker WebOps hook changed")
 worker = replace(worker, webops_hook, "return good(webopsCapabilities(q.value,limit.value));")
@@ -122,6 +130,8 @@ write_file_atomic(path_join(dirname(output_path), "generation.json"), to_json_pr
     "recommendations_source_sha256": sha256(read_file("src/recommendations.kujo")),
     "documentation_source_sha256": sha256(read_file("src/documentation.kujo")),
     "quickstarts_source_sha256": sha256(read_file("src/quickstarts.kujo")),
+    "worker_tools_sha256": sha256(read_file("src/cloudflare/catalog-tools.js")),
+    "worker_search_sha256": sha256(read_file("src/cloudflare/catalog-search.js")),
     "registry_source_sha256": sha256(read_file("src/registry.kujo")),
     "catalog_source_sha256": sha256(read_file("src/catalog.kujo")),
     "json_numbers_source_sha256": sha256(read_file("src/json_numbers.kujo")),

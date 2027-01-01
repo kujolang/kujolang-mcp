@@ -194,7 +194,7 @@ export func catalog_page(catalog, kind, category, limit, cursor) {
     for item in catalog["items"] {
         if matches_filter(item, kind, category) {
             total = total + 1
-            if cursor == prefix + to_string(total) { started = true }
+            if !started && cursor == prefix + to_string(total) { started = true }
             if started && len(items) < limit {
                 items = push(items, public_item(item))
             } else if started && next_cursor == "" {

@@ -90,7 +90,6 @@ assert.equal((await worker.fetch(new Request('https://mcp.kujolang.ai/mcp'))).st
 assert.equal((await worker.fetch(new Request('https://mcp.kujolang.ai/mcp',{method:'POST',body:'x'}))).status,415);
 assert.equal((await worker.fetch(new Request('https://mcp.kujolang.ai/mcp',{method:'POST',headers:{'content-type':'application/json'},body:'x'.repeat(131073)}))).status,413);
 assert.equal((await request('no-such-method',{})).error.code,-32601);
-console.log('Worker contracts: exact item and recovery parity, installation profiles, quickstarts, modern MCP, and HTTP guards passed');
 
 async function browse(args, parity = false) {
  const params = {name:'list_ecosystem', arguments:args};
@@ -120,3 +119,12 @@ const token = (await browse({limit:1})).next_cursor;
 for (const args of [{cursor:'old'+token},{cursor:token,kind:'skill'}]) {
  assert.match((await browse(args,true)).error,/Restart/);
 }
+
+for (const args of [{cursor:1},{cursor:'x'.repeat(257)},{cursor:token,limit:201},{cursor:token,extra:true}]) {
+ assert((await browse(args,true)).error);
+}
+const filtered = await browse({limit:2,category:'Workflow'});
+const nextPage = await browse({limit:3,category:'Workflow',cursor:filtered.next_cursor},true);
+assert.deepEqual(nextPage.items.map(i=>i.slug),catalog.items.filter(i=>i.kind==='workflow').slice(2,5).map(i=>i.slug));
+assert.deepEqual(await browse({limit:3,category:'Workflow',cursor:filtered.next_cursor}),nextPage);
+console.log('Worker contracts passed including filtered pagination, replay and recipe versions');
