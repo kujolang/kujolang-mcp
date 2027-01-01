@@ -15,6 +15,11 @@ function analyticsQuery(params) {
   return q;
 }
 const analyticsQueryIdentity = q => JSON.stringify([q.dataset,q.from,q.to,q.group,q.tool,q.topic,q.revision]);
+// Keep the original base64 JSON wire format. Escape both halves of surrogate pairs.
+function analyticsCursor(query,keys) {
+  const json=JSON.stringify({query,keys});
+  return btoa(json.replace(/[^\x00-\x7f]/g,unit=>'\\u'+unit.charCodeAt(0).toString(16).padStart(4,'0')));
+}
 async function analyticsPage(env,q) {
   const keys=analyticsKeysFor(q.dataset), rest=keys.slice(1);
   const period=q.group==='month'?"substr(day,1,7)||'-01'":q.group==='week'?"date(day,'-'||((CAST(strftime('%w',day) AS INTEGER)+6)%7)||' days')":'day';
@@ -23,14 +28,14 @@ async function analyticsPage(env,q) {
   let after='';
   if(q.cursor){
     let c;try{c=JSON.parse(atob(q.cursor));}catch{throw new RangeError();}
-    if(!c||typeof c!=='object'||Array.isArray(c)||c.query!==analyticsQueryIdentity(q)||!Array.isArray(c.keys)||c.keys.length!==keys.length||c.keys.some(k=>typeof k!=='string'||k.length>128))throw new RangeError();
+    if(!c||typeof c!=='object'||Array.isArray(c)||c.query!==analyticsQueryIdentity(q)||!Array.isArray(c.keys)||c.keys.length!==keys.length||c.keys.some(k=>typeof k!=='string'||[...k].length>128))throw new RangeError();
     after=' WHERE ('+keys.join(',')+') > ('+keys.map(()=>'?').join(',')+')';bindings.push(...c.keys);
   }
   const sql=`SELECT * FROM (SELECT ${period} AS day,${rest.join(',')},SUM(count) AS count FROM ${q.dataset==='totals'?'daily_metrics':q.dataset==='clients'?'daily_clients':'daily_details'} WHERE ${where.join(' AND ')} GROUP BY ${period},${rest.join(',')})${after} ORDER BY ${keys.join(',')} LIMIT 501`;
   const result=await env.ANALYTICS_DB.prepare(sql).bind(...bindings).all();
   if(result.success===false)throw Error('database unavailable');
   const rows=result.results.slice(0,500),last=rows.at(-1);
-  return {schema_version:3,dataset:q.dataset,from:q.from,to:q.to,group:q.group,rows,next_cursor:result.results.length>500?btoa(JSON.stringify({query:analyticsQueryIdentity(q),keys:keys.map(k=>last[k])})):null};
+  return {schema_version:3,dataset:q.dataset,from:q.from,to:q.to,group:q.group,rows,next_cursor:result.results.length>500?analyticsCursor(analyticsQueryIdentity(q),keys.map(k=>last[k])):null};
 }
 function analyticsExport(env,q,format) {
   if(!['csv','json'].includes(format)||q.cursor)throw new RangeError();

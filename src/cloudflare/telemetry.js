@@ -84,7 +84,8 @@ function analyticsRows(p, result, elapsed) {
   const tool = analyticsTools.has(candidate) ? candidate : 'unknown';
   const data = result.result?.structuredContent;
   const isError = Boolean(result.error || result.result?.isError);
-  const n = Array.isArray(data?.recommendations) ? data.recommendations.length : Number.isInteger(data?.returned) ? data.returned : null;
+  const skippedDocs = tool === 'search_kujo_docs' && data?.status === 'unverified_version';
+  const n = skippedDocs ? null : Array.isArray(data?.recommendations) ? data.recommendations.length : Number.isInteger(data?.returned) ? data.returned : null;
   const outcome = result.error ? 'protocol_error' : isError ? 'tool_error' : n === 0 ? 'empty' : 'success';
   const rows = [['calls',p.method === 'initialize' ? 'initialize' : 'tool'], ['outcome',outcome],
     ['latency', elapsed < 10 ? 'under_10ms' : elapsed < 50 ? '10_49ms' : elapsed < 200 ? '50_199ms' : '200ms_plus'],
@@ -98,7 +99,7 @@ function analyticsRows(p, result, elapsed) {
       analyticsErrorReasons.has(data?.code) ? data.code : 'invalid_arguments';
     rows.push(['tool_error_reason',tool + '/' + reason]);
   }
-  if (analyticsSearchTools.has(tool) && data?.mode !== 'browse') {
+  if (!skippedDocs && analyticsSearchTools.has(tool) && data?.mode !== 'browse') {
     // Classification is local and transient; only a fixed category survives.
     const raw = p.params?.arguments?.query ?? p.params?.arguments?.task ?? '';
     const text = typeof raw === 'string' ? raw.slice(0,1000) : '';
@@ -136,18 +137,26 @@ function analyticsClient(request,p) {
 }
 function analyticsRecord(request, env, ctx, p, result, elapsed, transportRejection) {
   if (!env?.ANALYTICS_DB || !ctx?.waitUntil || request.headers.get('dnt') === '1' ||
-      request.headers.get('sec-gpc') === '1' || request.headers.get('x-kujo-telemetry') === 'off') return;
+      request.headers.get('sec-gpc') === '1' || request.headers.get('x-kujo-telemetry')?.trim().toLowerCase() === 'off') return;
   try {
     const rows = transportRejection ? [['transport_rejection',transportRejection]] : analyticsRows(p,result,elapsed);
     if (!rows.length) return;
     const day = new Date().toISOString().slice(0,10);
-    const writes = rows.map(([dimension,value]) => env.ANALYTICS_DB.prepare(
-      analyticsFeatures.has(dimension) ?
-        "INSERT INTO daily_metrics(day,dimension,value,count) SELECT ?,?,?,1 WHERE EXISTS (SELECT 1 FROM analytics_state WHERE key='features_since') ON CONFLICT(day,dimension,value) DO UPDATE SET count=count+1" :
+    const features = rows.filter(([dimension]) => analyticsFeatures.has(dimension));
+    const writes = rows.filter(([dimension]) => !analyticsFeatures.has(dimension)).map(([dimension,value]) => env.ANALYTICS_DB.prepare(
       analyticsNewDimensions.has(dimension) ?
         "INSERT INTO daily_metrics(day,dimension,value,count) SELECT ?,?,?,1 WHERE EXISTS (SELECT 1 FROM analytics_state WHERE key='error_reasons_since') ON CONFLICT(day,dimension,value) DO UPDATE SET count=count+1" :
         'INSERT INTO daily_metrics(day,dimension,value,count) VALUES(?,?,?,1) ON CONFLICT(day,dimension,value) DO UPDATE SET count=count+1'
     ).bind(day,dimension,value));
+    // One coverage check per group. Bound each statement to 65 parameters.
+    for (let i=0; i<features.length; i+=32) {
+      const group = features.slice(i,i+32);
+      writes.push(env.ANALYTICS_DB.prepare(
+        'INSERT INTO daily_metrics(day,dimension,value,count) SELECT ?,column1,column2,1 FROM (VALUES ' +
+        group.map(()=>'(?,?)').join(',') +
+        ") WHERE EXISTS (SELECT 1 FROM analytics_state WHERE key='features_since') ON CONFLICT(day,dimension,value) DO UPDATE SET count=count+1"
+      ).bind(day,...group.flat()));
+    }
     if (transportRejection || !['initialize','tools/call'].includes(p.method)) {
       ctx.waitUntil(Promise.resolve(env.ANALYTICS_DB.batch(writes)).catch(()=>{}));
       return;

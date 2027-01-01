@@ -14,7 +14,7 @@ function chart(entries,label){
 }
 async function getJson(url){const r=await fetch(url,{cache:'no-store',credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error(r.status===401?'Login expired.':'Request failed.');return r.json();}
 async function pages(q,generation){const rows=[];let cursor='';do{const data=await getJson('/analytics/data?'+new URLSearchParams({...q,...(cursor?{cursor}:{})}));if(generation!==requestGeneration)throw Error('Cancelled');rows.push(...data.rows);cursor=data.next_cursor;if(rows.length>100000)throw Error('Too much detail for one view. Narrow the date range; full downloads remain available.');}while(cursor);return rows;}
-function totals(rows,detailed){const result={};const add=(d,v,n)=>{result[d]??={};result[d][v]=(result[d][v]||0)+n;};for(const r of rows){if(!detailed){add(r.dimension,r.value,r.count);continue;}add('calls','tool',r.count);for(const d of ['tool','topic','outcome','latency','revision','item','profile','results'])if(r[d]&&r[d]!=='not_applicable')add(d,r[d],r.count);if(r.topic!=='not_applicable'&&['success','empty'].includes(r.outcome))add('search_outcome',r.outcome==='empty'?'empty':'nonempty',r.count);}return result;}
+function totals(rows,detailed){const result=Object.create(null);const add=(d,v,n)=>{result[d]??=Object.create(null);result[d][v]=(result[d][v]||0)+n;};for(const r of rows){if(!detailed){add(r.dimension,r.value,r.count);continue;}add('calls','tool',r.count);for(const d of ['tool','topic','outcome','latency','revision','item','profile','results'])if(r[d]&&r[d]!=='not_applicable')add(d,r[d],r.count);if(r.topic!=='not_applicable'&&['success','empty'].includes(r.outcome))add('search_outcome',r.outcome==='empty'?'empty':'nonempty',r.count);}return result;}
 function presets(){const range=el('range').value;if(range==='custom')return;el('to').value=today();el('from').value=range==='all'?(healthInfo?.first_day||today()):shift(today(),1-Number(range));}
 function options(field,values){const selected=el(field).value;values=[...values];if(selected&&!values.includes(selected))values.push(selected);el(field).replaceChildren();const all=node('option','All '+(field==='revision'?'revisions':field+'s'));all.value='';el(field).append(all);for(const v of values){const option=node('option',v);option.value=v;el(field).append(option);}el(field).value=values.includes(selected)?selected:'';}
 function clear(){el('dashboard').hidden=true;for(const id of ['summary','daily','features','feature-coverage','breakdowns','details','health','downloads','clients'])el(id).replaceChildren();}
@@ -47,9 +47,13 @@ async function load(){const generation=++requestGeneration;clear();el('status').
   const entries=timeSeries(rows,q,detailed);const exact=document.createElement('details');exact.append(node('summary','Exact period counts'),table(entries));el('daily').replaceChildren();if(entries.length<=400)el('daily').append(chart(entries,'Tool calls by '+q.group));else el('daily').append(node('p','Choose week or month grouping to chart this long range.'));el('daily').append(exact);
   el('breakdowns').replaceChildren();for(const [dimension,title] of [['tool','MCP tools'],['topic','Search topics'],['item','Requested catalog items'],['profile','Installation profiles'],['outcome','Outcomes'],['results','Result counts'],['latency','Dispatch latency'],['revision','Catalog revisions']]){const a=document.createElement('article');a.append(node('h2',title));const entries=Object.entries(nowTotals[dimension]||{}).sort((a,b)=>b[1]-a[1]);if(entries.length){if(['tool','topic','outcome'].includes(dimension))a.append(chart(entries.slice(0,8),title+' top eight in table order.'));a.append(table(entries));}else a.append(node('p','No recorded activity.'));el('breakdowns').append(a);}
   el('features').replaceChildren();
-  el('feature-coverage').textContent=detailed
-    ? 'Clear tool, topic and revision filters to see feature, resource and prompt totals.'
-    : 'Coverage from '+(info.state.features_since||'the next collection upgrade')+'. Counts reflect requests and suggestions. A response may show several examples. Local runs and installations are not tracked.';
+  const start=info.state.features_since?.slice(0,10);
+  const covered=start && q.to>=start;
+  const coverage=el('feature-coverage');
+  if (detailed) coverage.textContent='Clear tool, topic and revision filters to see feature, resource and prompt totals.';
+  else if (!start) coverage.textContent='Feature coverage is unavailable until collection starts.';
+  else if (!covered) coverage.textContent='This range ends before feature collection began on '+start+'.';
+  else coverage.textContent=(q.from<=start?'Partial coverage from ':'Coverage from ')+info.state.features_since+'. Counts reflect requests and suggestions. A response may show several examples. Local runs and installations are not tracked.';
   if (!detailed) {
     const features=[
       ['quickstart','Quickstart requests'],['recipe_version','Quickstart version checks'],
@@ -60,7 +64,7 @@ async function load(){const generation=++requestGeneration;clear();el('status').
       ['webops_mode','WebOps requests'],['recovery','Recovery suggestions shown'],
       ['resource','Resource reads'],['prompt','Prompt requests'],['server_version','Tool calls by server release']
     ];
-    for (const [dimension,title] of [...features,['tool_error_reason','Tool call error reasons'],['transport_rejection','MCP transport rejections'],['discovery','MCP discovery']]) {
+    for (const [dimension,title] of [...(covered?features:[]),['tool_error_reason','Tool call error reasons'],['transport_rejection','MCP transport rejections'],['discovery','MCP discovery']]) {
       const panel=node('article');
       panel.append(node('h2',title));
       const feature=features.some(([key])=>key===dimension);
