@@ -21,9 +21,9 @@
   "json_numbers_source_sha256": "3eceb7f0d935b69899501a61e2780d4565e81d29c4600e31632e9b111f21d862",
   "parity_fixtures_sha256": "fa91f0e66b270ea7e4da7d612fd2dff6a3eeb48911bfab7eaee255621df6bd47",
   "protocol_source_sha256": "ac43db4ed5e46eb3050ef0770d0216f0402b29f7bd5a3ff969e3c363117712a4",
-  "quickstarts_source_sha256": "4db75cc8e73bb529b920caf7e419037e52e259c95b9256172dc30a78a7dc9461",
-  "registry_source_sha256": "ed2d68ec5334404116d1a47de1e804fa78cdd9cc059b4affe979cdd70b1e8b98",
+  "quickstarts_source_sha256": "6c62eaed7f757fd7d625c51d74629e42a08b53e7a75ad1d021d3621d0b061440",
+  "registry_source_sha256": "4d516ca3437bef705b7c57f692472a4745bcf5613f90aeabbfd9b5153bed068e",
   "telemetry_bundle_sha256": "3a2ccdce283bbfbf0eff25bc5e09b4b305ae3dfc7acc15687d3b5b5811ba92e8",
   "template_sha256": "119698b68d98d2c311dd336321852a9fbd04cad1d326f5cec939c3094bc4ced3",
-  "worker_sha256": "2b497469c9808a57a4815e57425e6cf12596b60b57a0010c829500f356d7f20a"
+  "worker_sha256": "31abb774edc0145f8b980a18de100df1edead4dd423a7f8d0f2dca3ec01ce384"
 }

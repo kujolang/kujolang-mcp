@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFile,mkdtemp,rm} from 'node:fs/promises';
+import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -35,7 +35,7 @@ for(const [name,args,code] of [
  if(!code&&name!=='get_catalog_item')assert(actual.structuredContent.recovery);
 }
 const quickstart='get_kujo_quickstart';
-const ids=['agent-approval','deterministic-eval','webops-review'];
+const ids=['hello-world','agent-approval','deterministic-eval','webops-review'];
 const indexDoc=(await request('tools/call',{name:quickstart,arguments:{}})).result.structuredContent;
 assert.deepEqual(indexDoc.recipes.map(recipe=>recipe.id),ids);
 const resources=(await request('resources/list',{})).result.resources;
@@ -54,6 +54,15 @@ for(const args of [{},...ids.map(recipe=>({recipe})),{recipe:'agent-approval',ku
   assert(recipe.catalog_slugs.every(slug=>catalog.items.some(item=>item.slug===slug)));
   assert(recipe.sources.every(url=>url.startsWith('https://github.com/kujolang/')));
   assert(recipe.smoke.command&&recipe.smoke.expected);
+  if (recipe.id === 'hello-world') {
+   const cwd = await mkdtemp(join(tmpdir(),'kujo-first-'));
+   try {
+    await writeFile(join(cwd,recipe.fixture.path),recipe.fixture.content);
+    const run = spawnSync(process.env.KUJO_BIN || 'kujo',recipe.smoke.command.split(' ').slice(1),{cwd,encoding:'utf8'});
+    assert.equal(run.status,0,run.stderr);
+    assert.equal(run.stdout.trim(),recipe.smoke.expected);
+   } finally { await rm(cwd,{recursive:true}); }
+  }
   const params={uri:recipe.resource_uri};
   const resource=(await request('resources/read',params)).result.contents[0];
   assert.deepEqual(JSON.parse(resource.text),recipe);

@@ -141,7 +141,7 @@ func base_call_tool(catalog, name, arguments) {
         if extra != "" { return tool_error(extra) }
         summary := catalog_summary(catalog)
         summary["description"] := "Kujo is a VM-first programming language and local-first ecosystem for AI-native software, agent workflows, evidence, safety, and practical automation."
-        summary["discovery"] := ["Use list_ecosystem for a category", "Use search_kujo_catalog for a known capability", "Use recommend_kujo_stack for a task", "Use get_installation only after choosing a profile", "Use get_kujo_quickstart for a verified first run"]
+        summary["discovery"] := ["Start with get_kujo_quickstart recipe hello-world", "Use list_ecosystem for a category", "Use search_kujo_catalog for a known capability", "Use recommend_kujo_stack for a task", "Use get_installation only after choosing a profile", "Use get_kujo_quickstart for a verified first run"]
         summary["trust_boundary"] := "This server is read-only and returns public catalog metadata. Install and execution commands are never run by the server."
         return tool_success(summary)
     }

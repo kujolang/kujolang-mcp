@@ -2,6 +2,26 @@
 export func quickstart_recipes() {
     return [
         {
+            "id": "hello-world",
+            "title": "Run your first Kujo program",
+            "goal": "Print one line locally without a project, provider or SDK.",
+            "catalog_slugs": ["kujo"],
+            "package_version": "1.12.0",
+            "source_commit": "c664762ef0e364e5183209b72a74c165e0a252f7",
+            "prerequisites": ["An empty working directory", "Kujo 1.12.0 on PATH"],
+            "setup_commands": ["kujo --version"],
+            "fixture": {"path": "hello.kujo", "content": "print(\"Hello, Kujo!\")"},
+            "steps": [
+                "Already installed? Check kujo --version. Otherwise follow the installation guide in sources and open a new terminal.",
+                "If the command is missing, check PATH with command -v kujo in a POSIX shell or Get-Command kujo in PowerShell. Stop if the binary is still unavailable.",
+                "Save the fixture as hello.kujo in an empty directory and run the smoke command.",
+                "Compare stdout with the expected line, then remove only the hello.kujo file you created."
+            ],
+            "platform_note": "The runtime release includes macOS, Linux and Windows x64 builds. Other platforms are unverified. The program runs offline.",
+            "smoke": {"command": "kujo run hello.kujo --interpreter", "expected": "Hello, Kujo!"},
+            "sources": ["https://github.com/kujolang/kujo/blob/c664762ef0e364e5183209b72a74c165e0a252f7/INSTALLATION.md", "https://github.com/kujolang/kujo/releases/tag/v1.12.0"]
+        },
+        {
             "id": "agent-approval",
             "title": "Run an offline agent approval check",
             "goal": "See an Agents SDK tool call stop at a human-approval boundary.",
@@ -65,6 +85,9 @@ export func quickstart_documents(catalog) {
         recipe["tested_kujo_version"] := "1.12.0"
         recipe["resource_uri"] := "kujolang://quickstarts/" + recipe["id"]
         recipe["setup_note"] := "Start in a fresh workspace. Review the commands before running them locally. Confirm the checkout matches source_commit."
+        if recipe["id"] == "hello-world" {
+            recipe["setup_note"] := "No checkout required. Check the runtime version before creating the file."
+        }
         recipe["missing_kujo"] := {"url": "https://kujolang.ai/ecosystem/kujo/", "tool": "get_installation", "arguments": {"profile": "core"}}
         documents[recipe["id"]] := recipe
         summaries = push(summaries, {"id": recipe["id"], "title": recipe["title"], "goal": recipe["goal"], "uri": recipe["resource_uri"]})
