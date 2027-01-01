@@ -1,3 +1,4 @@
+from src.documentation import search_docs
 from src.recommendations import recommend
 from src.quickstarts import recipe_for, quickstart_documents, quickstart_uris
 from src.json_numbers import json_integer
@@ -85,6 +86,15 @@ export func list_tools() {
             "annotations": read_only_annotations("Get a Kujo Quickstart")
         },
         {
+            "name": "search_kujo_docs", "title": "Search Kujo Documentation",
+            "description": "Search reviewed syntax, file, CSV, package and troubleshooting examples. Save any fixture beside example.kujo in a clean directory and run Kujo snippets with kujo run example.kujo --interpreter.",
+            "inputSchema": object_schema("Documentation lookup", {
+                "query": string_schema("Topic, function name or error", null, 512),
+                "kujo_version": string_schema("Optional exact release, e.g. 1.12.0", null, 32)
+            }, ["query"]),
+            "annotations": read_only_annotations("Search Kujo Documentation")
+        },
+        {
             "name": "list_webops_capabilities", "title": "List WebOps Capabilities",
             "description": "List Kujo WebOps skills and workflows for accessibility, AI-search visibility, analytics, content, indexation, links, reporting, schema, SEO, and performance.",
             "inputSchema": object_schema("WebOps catalog", {
@@ -142,7 +152,7 @@ func base_call_tool(catalog, name, arguments) {
         if extra != "" { return tool_error(extra) }
         summary := catalog_summary(catalog)
         summary["description"] := "Kujo is a VM-first programming language and local-first ecosystem for AI-native software, agent workflows, evidence, safety, and practical automation."
-        summary["discovery"] := ["Start with get_kujo_quickstart recipe hello-world", "Use list_ecosystem for a category", "Use search_kujo_catalog for a known capability", "Use recommend_kujo_stack for a task", "Use get_installation only after choosing a profile", "Use get_kujo_quickstart for a verified first run"]
+        summary["discovery"] := ["Start with get_kujo_quickstart recipe hello-world", "Use search_kujo_docs for language examples and errors", "Use list_ecosystem for a category", "Use search_kujo_catalog for a known capability", "Use recommend_kujo_stack for a task", "Use get_installation only after choosing a profile", "Use get_kujo_quickstart for a verified first run"]
         summary["trust_boundary"] := "This server is read-only and returns public catalog metadata. Install and execution commands are never run by the server."
         return tool_success(summary)
     }
@@ -228,6 +238,17 @@ func base_call_tool(catalog, name, arguments) {
             "source_build_command": install["source_command"],
             "safety_note": "Review the installer and selected profile before execution. This MCP server never executes install commands."
         })
+    }
+
+    if name == "search_kujo_docs" {
+        extra := unknown_argument(arguments, ["query", "kujo_version"])
+        if extra != "" { return tool_error(extra) }
+        query := bounded_string_arg(arguments, "query", "", 512)
+        version := bounded_string_arg(arguments, "kujo_version", "", 32)
+        if !query["ok"] { return tool_error(query["error"]) }
+        if query["value"] == "" { return tool_error("query is required and must be a non-empty string") }
+        if !version["ok"] { return tool_error(version["error"]) }
+        return tool_success(search_docs(query["value"], version["value"]))
     }
 
     if name == "list_webops_capabilities" {
@@ -342,10 +363,18 @@ func dispatch_tool(catalog, name, arguments) {
         if (has_field(arguments, "kind") && trim(arguments["kind"]) != "") || (has_field(arguments, "category") && trim(arguments["category"]) != "") {
             next = {"tool": name, "arguments": {"query": data["query"], "limit": 10}, "message": "Retry without kind and category filters."}
         }
+        else if search_docs(data["query"], "")["returned"] > 0 {
+            next = {"tool": "search_kujo_docs", "arguments": {"query": data["query"]}, "message": "Try a reviewed language example."}
+        }
         data["recovery"] := next
         return tool_success(data)
     }
     if name == "recommend_kujo_stack" && len(data["recommendations"]) == 0 {
+        if len(data["task"]) <= 512 && search_docs(data["task"], "")["returned"] > 0 {
+            data["next_step"] := "Try a reviewed language example."
+            data["recovery"] := {"tool": "search_kujo_docs", "arguments": {"query": data["task"]}}
+            return tool_success(data)
+        }
         data["next_step"] := "Try a short capability search or browse the ecosystem."
         data["recovery"] := {"tool": "list_ecosystem", "arguments": {"limit": 10}}
         return tool_success(data)

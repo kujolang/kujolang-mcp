@@ -1,3 +1,4 @@
+from src.documentation import documentation
 from src.recommendations import stack_routes, reviewed_stack, generic_terms
 # Generate the Cloudflare Worker from the generic framework adapter and the
 # reviewed catalog. This file is intentionally Kujo-authored.
@@ -30,6 +31,7 @@ stacks := []
 for route in stack_routes() {
     stacks = push(stacks, {"phrases": route["phrases"], "data": reviewed_stack(catalog, route, 2)})
 }
+catalog["documentation"] := documentation()
 catalog["stacks"] := stacks
 catalog["generic_terms"] := generic_terms()
 catalog["server_version"] := SERVER_VERSION
@@ -118,6 +120,7 @@ write_file_atomic(path_join(dirname(output_path), "generation.json"), to_json_pr
     "telemetry_bundle_sha256": sha256(telemetry),
     "generator_sha256": sha256(read_file("scripts/generate_worker.kujo")),
     "recommendations_source_sha256": sha256(read_file("src/recommendations.kujo")),
+    "documentation_source_sha256": sha256(read_file("src/documentation.kujo")),
     "quickstarts_source_sha256": sha256(read_file("src/quickstarts.kujo")),
     "registry_source_sha256": sha256(read_file("src/registry.kujo")),
     "catalog_source_sha256": sha256(read_file("src/catalog.kujo")),

@@ -18,6 +18,7 @@
     {"name": "recommend_kujo_stack", "safety_tier": "read_only"},
     {"name": "get_installation", "safety_tier": "read_only"},
     {"name": "get_kujo_quickstart", "safety_tier": "read_only"},
+    {"name": "search_kujo_docs", "safety_tier": "read_only"},
     {"name": "list_webops_capabilities", "safety_tier": "read_only"}
   ],
   "resources": ["kujolang://overview", "kujolang://catalog/projects", "kujolang://catalog/skills", "kujolang://catalog/workflows", "kujolang://installation", "kujolang://security", "kujolang://quickstarts", "kujolang://quickstarts/hello-world", "kujolang://quickstarts/rest-api", "kujolang://quickstarts/static-site", "kujolang://quickstarts/document-qa", "kujolang://quickstarts/agent-approval", "kujolang://quickstarts/deterministic-eval", "kujolang://quickstarts/webops-review"],

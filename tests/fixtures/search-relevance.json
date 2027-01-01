@@ -17,7 +17,7 @@
     {"id":"hello","tool":"recommend","input":"hello world","first":"kujo","recipe":"hello-world"},
     {"id":"windows","tool":"recommend","input":"install Kujo on Windows","first":"kujo"},
     {"id":"path","tool":"recommend","input":"kujo command not found","first":"kujo"},
-    {"id":"csv","tool":"recommend","input":"read a CSV file","empty":true},
+    {"id":"csv","tool":"recommend","input":"read a CSV file","empty":true,"recovery":"search_kujo_docs"},
     {"id":"rest","tool":"recommend","input":"build a REST API","first":"crud-api","recipe":"rest-api"},
     {"id":"mail","tool":"recommend","input":"send an email","first":"email"},
     {"id":"pdf","tool":"recommend","input":"chat with my PDFs","first":"rag","recipe":"document-qa"},

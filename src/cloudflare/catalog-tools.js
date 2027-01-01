@@ -45,7 +45,24 @@ const tool = (name, a) => {
   return recipe ? good({...item,recipe_id:recipe.id}) : result;
 };
 
+function searchDocs(a) {
+  const extra = Object.keys(a).sort().find(k => !['query','kujo_version'].includes(k));
+  if (extra !== undefined) return bad('unknown argument: ' + extra);
+  const query = stringArg(a,'query','',512);
+  const version = stringArg(a,'kujo_version','',32);
+  if (query.error || !query.value) return bad(query.error || 'query is required and must be a non-empty string');
+  if (version.error) return bad(version.error);
+  const docs = DATA.documentation;
+  const supported = ['',docs.version,'v'+docs.version].includes(version.value);
+  const words = ' ' + searchPhrase(query.value) + ' ';
+  const results = supported ? docs.entries.filter(entry =>
+    entry.terms.some(t => words.includes(' ' + searchPhrase(t) + ' '))) : [];
+  const status = !supported ? 'unverified_version' : results.length ? 'matched' : 'no_reviewed_match';
+  return good({status,kujo_version:docs.version,returned:results.length,results});
+}
+
 const dispatchTool = (name, a) => {
+  if (name === 'search_kujo_docs') return searchDocs(a);
   if (name === 'list_ecosystem') return catalogPage(a);
   if (name === 'get_kujo_quickstart') return quickstartTool(a);
   const examples = DATA.registry.recovery_examples;
@@ -88,6 +105,8 @@ const dispatchTool = (name, a) => {
   if (name === 'search_kujo_catalog' && data.returned === 0) {
     const recovery = (trimText(a.kind ?? '') || trimText(a.category ?? '')) ?
       {tool:name,arguments:{query:data.query,limit:10},message:'Retry without kind and category filters.'} :
+      searchDocs({query:data.query}).structuredContent.returned ?
+      {tool:'search_kujo_docs',arguments:{query:data.query},message:'Try a reviewed language example.'} :
       {tool:'list_ecosystem',arguments:{limit:10},message:'Try a shorter capability or browse the ecosystem.'};
     return good({...data,recovery});
   }
@@ -102,6 +121,10 @@ const dispatchTool = (name, a) => {
     data.question = 'What specific output should the project produce?';
     data.status = data.recommendations.length ? 'candidates' : 'no_reviewed_match';
     if (data.recommendations.length) return good({...data,next_step:'Inspect each candidate with get_catalog_item before choosing.'});
+    if (searchDocs({query:data.task}).structuredContent.returned) {
+      return good({...data,next_step:'Try a reviewed language example.',
+        recovery:{tool:'search_kujo_docs',arguments:{query:data.task}}});
+    }
     return good({...data,next_step:'Try a short capability search or browse the ecosystem.',
       recovery:{tool:'list_ecosystem',arguments:{limit:10}}});
   }
