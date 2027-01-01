@@ -82,7 +82,17 @@ const tool = (name, a) => {
       {tool:'list_ecosystem',arguments:{limit:10},message:'Try a shorter capability or browse the ecosystem.'};
     return good({...data,recovery});
   }
-  if (name === 'recommend_kujo_stack' && data.recommendations.length === 0) {
+  if (name === 'recommend_kujo_stack') {
+    const words = ' ' + searchPhrase(data.task) + ' ';
+    const route = DATA.stacks.find(r => r.phrases.some(p => words.includes(' ' + p + ' ')));
+    if (route) return good({...route.data,task:data.task,
+      recommendations:route.data.recommendations.slice(0,a.limit ?? 6)});
+    data.recommendations = data.recommendations.filter(row =>
+      row.matched_terms.some(term => !DATA.generic_terms.includes(term)));
+    data.method = 'Catalog matches only. No reviewed stack for this task.';
+    data.question = 'What specific output should the project produce?';
+    data.status = data.recommendations.length ? 'candidates' : 'no_reviewed_match';
+    if (data.recommendations.length) return good({...data,next_step:'Inspect each candidate with get_catalog_item before choosing.'});
     return good({...data,next_step:'Try a short capability search or browse the ecosystem.',
       recovery:{tool:'list_ecosystem',arguments:{limit:10}}});
   }

@@ -1,3 +1,4 @@
+from src.recommendations import recommend
 from src.quickstarts import quickstart_documents, quickstart_uris
 from src.json_numbers import json_integer
 from src.catalog import has_field, catalog_summary, catalog_page, list_catalog_items, find_catalog_item, find_catalog_url, search_catalog, webops_capabilities
@@ -197,12 +198,7 @@ func base_call_tool(catalog, name, arguments) {
         limit := int_arg(arguments, "limit", 6, 1, 12)
         if !task["ok"] || task["value"] == "" { return tool_error("task is required and must be a non-empty string") }
         if !limit["ok"] { return tool_error(limit["error"]) }
-        results := search_catalog(catalog, task["value"], "", "", limit["value"])
-        return tool_success({
-            "task": task["value"], "recommendations": results,
-            "method": "Deterministic term matching over the released Kujolang.ai catalog.",
-            "next_step": "Inspect each result with get_catalog_item before installing or executing anything."
-        })
+        return tool_success(recommend(catalog, task["value"], limit["value"]))
     }
 
     if name == "get_installation" {

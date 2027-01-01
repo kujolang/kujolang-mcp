@@ -153,7 +153,7 @@ func singular(word) {
     return substring(word, 0, len(word) - 1)
 }
 
-func search_phrase(text) {
+export func search_phrase(text) {
     words := split(trim(regex_replace(to_lower(text), "[^\\p{L}\\p{N}]+", " ")), " ")
     normalized_words := []
     for word in words { normalized_words = push(normalized_words, singular(word)) }

@@ -1,0 +1,75 @@
+from src.catalog import find_catalog_item, search_phrase, search_catalog
+from src.quickstarts import quickstart_recipes
+
+# Each trigger is a whole phrase. More specific routes precede broader ones.
+export func stack_routes() {
+    return [
+        {"phrases": ["hello world", "first kujo program", "first program", "install kujo", "kujo command not found"], "slug": "kujo", "why": "Check the runtime and run a single file without dependencies."},
+        {"phrases": ["rest api", "crud api"], "slug": "crud-api", "why": "Start with the loopback SQLite API showcase."},
+        {"phrases": ["static site", "static website", "markdown site"], "slug": "ssg", "why": "Render Markdown as a static website."},
+        {"phrases": ["human approval", "agent approval"], "slug": "agents-sdk", "why": "Exercise a tool approval boundary offline."},
+        {"phrases": ["accessibility", "a11y"], "slug": "lens", "why": "Collect automated findings and plan manual checks."},
+        {"phrases": ["pdf", "document retrieval", "retrieval over document", "document q a", "rag"], "slug": "rag", "why": "Retrieve cited passages from text. Extract PDF text separately before indexing."},
+        {"phrases": ["deterministic eval", "release gate", "http response with assertion"], "slug": "eval", "why": "Verify expected outputs using deterministic assertions."},
+        {"phrases": ["send an email", "send email"], "slug": "email", "why": "Review email configuration and delivery effects before sending."}
+    ]
+}
+
+export func reviewed_stack(catalog, route, limit) {
+    slug := route["slug"]
+    profiles := []
+    groups := catalog["installation"]["profiles"]
+    for name in sort(keys(groups)) {
+        if index_of(groups[name], slug) >= 0 { profiles = push(profiles, name) }
+    }
+    primary := find_catalog_item(catalog, slug)
+    assert(primary != null, "Missing stack project " + slug)
+    rows := [{"score": 100, "matched_terms": [], "item": primary, "role": "primary", "profiles": profiles}]
+    skill := find_catalog_item(catalog, "kujo-" + slug + "-workflows")
+    if skill != null && limit > 1 {
+        rows = push(rows, {"score": 50, "matched_terms": [], "item": skill, "role": "optional_agent_skill"})
+    }
+    data := {"recommendations": rows, "status": "reviewed", "rationale": route["why"], "method": "Reviewed task mapping. Scores indicate role priority.", "next_step": "Inspect the primary project with get_catalog_item.", "prerequisites": ["Review the project setup instructions before use."]}
+    for recipe in quickstart_recipes() {
+        if recipe["catalog_slugs"][len(recipe["catalog_slugs"]) - 1] == slug || (slug == "lens" && recipe["id"] == "webops-review") {
+            data["recipe_id"] := recipe["id"]
+            data["prerequisites"] := recipe["prerequisites"]
+            data["next_step"] := "Call get_kujo_quickstart with recipe " + recipe["id"]
+        }
+    }
+    return data
+}
+
+# Incidental verbs and generic nouns alone do not justify a candidate.
+export func generic_terms() {
+    return ["build", "make", "create", "write", "read", "file", "native", "run", "project", "application", "program", "help"]
+}
+
+export func recommend(catalog, task, limit) {
+    words := " " + search_phrase(task) + " "
+    for route in stack_routes() {
+        for phrase in route["phrases"] {
+            if index_of(words, " " + phrase + " ") >= 0 {
+                data := reviewed_stack(catalog, route, limit)
+                data["task"] := task
+                return data
+            }
+        }
+    }
+    results := []
+    generic := generic_terms()
+    for candidate in search_catalog(catalog, task, "", "", limit) {
+        for term in candidate["matched_terms"] {
+            if index_of(generic, term) < 0 {
+                results = push(results, candidate)
+                break
+            }
+        }
+    }
+    status := "candidates"
+    if len(results) == 0 { status = "no_reviewed_match" }
+    return {"task": task, "recommendations": results, "status": status,
+        "method": "Catalog matches only. No reviewed stack for this task.",
+        "question": "What specific output should the project produce?",
+        "next_step": "Inspect each candidate with get_catalog_item before choosing."}
+}
