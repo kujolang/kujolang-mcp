@@ -25,9 +25,9 @@
   "quickstarts_source_sha256": "1b739356ef24f85e6fe811ca27fa04fb7af62efbc04cd198d00a791714d8f691",
   "recommendations_source_sha256": "4236cfab65de4976fdb5833f52512df99b12e5cddca709f31208940239c8620e",
   "registry_source_sha256": "f99792e284ebfd8e499e44b971527655d818aa99cad3ec28c5feb0f1efd70689",
-  "telemetry_bundle_sha256": "d9079c3292d6b2e39406b99a918b9115bee4898de9b0031eb07e081fc366cd41",
+  "telemetry_bundle_sha256": "84ede4d9bc8b7b760313dce3a3dd61622955628a899dc6851656f207f53799b8",
   "template_sha256": "119698b68d98d2c311dd336321852a9fbd04cad1d326f5cec939c3094bc4ced3",
   "worker_search_sha256": "dfc040d660465fb9b9ea73d9e0e5e55dcb1014eec7b391526fe786311e4a93e0",
-  "worker_sha256": "638a8460173a0809aa7d4fcdce8962ec80aa8a837efac20a46ff8e532a844c75",
+  "worker_sha256": "5985f7e3de3ae3b9adaf0b53eda264221a2a83d5bc0fa1da74915f0b66d463d2",
   "worker_tools_sha256": "049a56c7ef02cbf84647f6a2cdabe7e645f8d4cfe322f47d7ee8f25dc19664bc"
 }

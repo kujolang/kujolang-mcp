@@ -5,7 +5,8 @@ const source=await readFile('dist/worker.js','utf8');
 const worker=(await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'))).default;
 const db=new DatabaseSync(':memory:');
 for(const file of ['0001_analytics.sql','0002_history.sql','0003_clients.sql'])db.exec(await readFile('migrations/'+file,'utf8'));
-const pending=[];const env={ANALYTICS_DB:{prepare(sql){return{bind(...values){return{sql,values};}};},async batch(stmts){db.exec('BEGIN');try{for(const s of stmts)db.prepare(s.sql).run(...s.values);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}}}};
+let lastBatch;
+const pending=[];const env={ANALYTICS_DB:{prepare(sql){return{bind(...values){return{sql,values};}};},async batch(stmts){lastBatch=stmts;db.exec('BEGIN');try{for(const s of stmts)db.prepare(s.sql).run(...s.values);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}}}};
 async function call(method,name,ua,headers={}){
  db.exec('DELETE FROM daily_clients');
  const params=method==='initialize'?{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name,version:'PRIVATE-VERSION'}}:{name:'get_kujo_overview',arguments:{},clientInfo:{name:'Codex'}};
@@ -22,7 +23,7 @@ for(const ua of [null,'node','python-requests/2.0','Mozilla/5.0','mcp-sdk/1.0','
 assert.equal((await call('initialize','x'.repeat(129),null))[0].client,'unknown');
 assert.equal((await call('initialize','',null))[0].client,'unknown');
 await call('initialize','Codex',null);assert.equal((await call('tools/call',null,null))[0].client,'unknown');
-for(const headers of [{'dnt':'1'},{'sec-gpc':'1'},{'x-kujo-telemetry':'off'}])assert.equal((await call('tools/call',null,'Codex/1',headers)).length,0);
+for(const headers of [{'dnt':'1'},{'sec-gpc':'1'},{'x-kujo-telemetry':'off'},{'x-kujo-telemetry':'Off'}])assert.equal((await call('tools/call',null,'Codex/1',headers)).length,0);
 assert.throws(()=>db.prepare("INSERT INTO daily_clients VALUES('2026-10-23','PRIVATE-NAME','initialize','not_applicable','success','none','not_applicable',?,1)").run('a'.repeat(64)));
 console.log('Client allowlist, sources, unknowns, spoofable labels, no session linkage, privacy canaries and opt-outs passed');
 
@@ -100,8 +101,13 @@ for (const [query,id] of [['CSV','csv'],['read_file','files'],['functions','synt
  await toolCall('search_kujo_docs',{query});
  assert(count('docs_topic',id)>0);
 }
+const priorEmpty=count('search_outcome','empty');
 await toolCall('search_kujo_docs',{query:'private-terms'});
+assert.equal(count('search_outcome','empty'),priorEmpty+1);
 await toolCall('search_kujo_docs',{query:'csv',kujo_version:'private-version'});
+assert.equal(count('search_outcome','empty'),priorEmpty+1);
+assert.equal(db.prepare("SELECT count FROM daily_details WHERE tool='search_kujo_docs' AND topic='not_applicable' AND results='not_applicable' AND outcome='success'").get().count,1);
+assert.equal(lastBatch.filter(stmt=>stmt.sql.includes('features_since')).length,1);
 assert.equal(count('docs_status','matched'),6);
 for(const status of ['no_reviewed_match','unverified_version']) assert.equal(count('docs_status',status),1);
 for (const task of ['build a REST API','build a REST API and a static site','read a CSV file']) await toolCall('recommend_kujo_stack',{task});
@@ -130,7 +136,7 @@ for(const {name} of manifest.tools) assert(count('tool',name)>0);
 assert.equal(count('server_version',manifest.server.version),metricTotal('calls')-previous);
 const snapshot=()=>JSON.stringify(['daily_metrics','daily_details','daily_clients'].map(t=>db.prepare('SELECT * FROM '+t).all()));
 const before=snapshot();
-for (const headers of [{dnt:'1'},{'sec-gpc':'1'},{'x-kujo-telemetry':'off'}]) {
+for (const headers of [{dnt:'1'},{'sec-gpc':'1'},{'x-kujo-telemetry':'off'},{'x-kujo-telemetry':'Off'}]) {
  await attributedCall('tools/call',{name:'get_kujo_quickstart',arguments:{recipe:'hello-world'}},headers);
  await attributedCall('resources/read',{uri:manifest.resources[0]},headers);
  await attributedCall('prompts/get',{name:manifest.prompts[0],arguments:{task:'private-task'}},headers);

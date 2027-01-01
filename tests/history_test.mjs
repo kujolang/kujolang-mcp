@@ -82,3 +82,17 @@ restored.prepare('INSERT INTO daily_metrics VALUES(?,?,?,?)').run(feature.day,fe
 assert.equal(restored.prepare("SELECT count FROM daily_metrics WHERE dimension='quickstart'").get().count,3);
 assert((await health(env)).state.features_since);
 console.log('Feature coverage, totals export and verified backup restore passed');
+
+const categoryDay='2023-03-03';
+const categories=q('from='+categoryDay+'&to='+categoryDay);
+for(let i=0;i<499;i++)put.run(categoryDay,'catalog_category',String(i),1);
+put.run(categoryDay,'catalog_category','🐕'.repeat(128),1);
+put.run(categoryDay,'catalog_category','🐶',1);
+const boundary=await page(env,categories);
+assert.equal(boundary.rows.length,500);
+assert(boundary.next_cursor);
+const remainder=await page(env,{...categories,cursor:boundary.next_cursor});
+assert.equal(remainder.rows.length,1);
+assert.equal(remainder.rows[0].value,'🐶');
+assert.equal((await exportData(env,categories,'json').json()).rows.length,501);
+assert.equal(JSON.parse(objects.get(await backup(env,categoryDay))).totals.length,501);

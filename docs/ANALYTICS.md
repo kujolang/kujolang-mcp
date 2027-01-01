@@ -191,7 +191,9 @@ New writes use that marker so an older database still accepts original tool coun
 The first day can be partial. Earlier counts cannot be attributed to individual recipes.
 
 On the private dashboard, clear tool, topic and revision filters to see **Feature usage**.
-Date windows and day, week or month grouping apply. These dimensions also appear in
+The dashboard hides feature panels before collection starts and flags windows
+that include the first collection day as partial. Date windows and day, week
+or month grouping apply. These dimensions also appear in
 the totals CSV, JSON and verified daily backups. They are independent counts and
 cannot be joined into a user journey.
 
@@ -200,7 +202,10 @@ cannot be joined into a user journey.
   `recipe_version` against recipe requests excluding the index. A missing version
   is distinct from an unverified one. Failed calls remain under tool error reasons.
 - `docs_status` separates matches, misses and unsupported versions. `docs_topic`
-  counts each example returned. Several examples may appear in a single response.
+  counts each example returned. An unverified version skips lookup and counts
+  as a successful tool response without a topic or result bucket. Earlier data
+  may include these skips as empty searches. Historical counts are unchanged.
+  The example counts are independent. Several examples may appear in a single response.
 - `stack_status`, `stack_project` and `stack_recipe` show recommendation outcomes,
   reviewed primary projects and suggested demos. `catalog_recipe` counts recipe links
   on exact item lookups. `recovery` identifies the originating and suggested tools.
