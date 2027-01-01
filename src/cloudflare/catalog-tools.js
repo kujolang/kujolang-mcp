@@ -37,6 +37,15 @@ function catalogPage(a) {
 }
 
 const tool = (name, a) => {
+  const result = dispatchTool(name, a);
+  if (name !== 'get_catalog_item' || result.isError) return result;
+  const item = result.structuredContent;
+  const recipe = Object.values(DATA.registry.quickstarts.recipes).find(r =>
+    item.slug === 'kujo' ? r.catalog_slugs.length === 1 : r.catalog_slugs.includes(item.slug));
+  return recipe ? good({...item,recipe_id:recipe.id}) : result;
+};
+
+const dispatchTool = (name, a) => {
   if (name === 'list_ecosystem') return catalogPage(a);
   if (name === 'get_kujo_quickstart') return quickstartTool(a);
   const examples = DATA.registry.recovery_examples;

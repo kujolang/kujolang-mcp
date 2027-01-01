@@ -35,7 +35,7 @@ for(const [name,args,code] of [
  if(!code&&name!=='get_catalog_item')assert(actual.structuredContent.recovery);
 }
 const quickstart='get_kujo_quickstart';
-const ids=['hello-world','agent-approval','deterministic-eval','webops-review'];
+const ids=['hello-world','rest-api','static-site','document-qa','agent-approval','deterministic-eval','webops-review'];
 const indexDoc=(await request('tools/call',{name:quickstart,arguments:{}})).result.structuredContent;
 assert.deepEqual(indexDoc.recipes.map(recipe=>recipe.id),ids);
 const resources=(await request('resources/list',{})).result.resources;
@@ -54,6 +54,13 @@ for(const args of [{},...ids.map(recipe=>({recipe})),{recipe:'agent-approval',ku
   assert(recipe.catalog_slugs.every(slug=>catalog.items.some(item=>item.slug===slug)));
   assert(recipe.sources.every(url=>url.startsWith('https://github.com/kujolang/')));
   assert(recipe.smoke.command&&recipe.smoke.expected);
+  if (['rest-api','static-site','document-qa'].includes(recipe.id)) {
+   const slug = recipe.catalog_slugs[1];
+   const item = (await request('tools/call',{name:'get_catalog_item',arguments:{slug}})).result.structuredContent;
+   assert.equal(item.recipe_id,recipe.id);
+   assert.equal(item.version,recipe.package_version);
+   assert(recipe.sources[0].includes('/'+recipe.source_commit+'/'));
+  }
   if (recipe.id === 'hello-world') {
    const cwd = await mkdtemp(join(tmpdir(),'kujo-first-'));
    try {

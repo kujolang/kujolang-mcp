@@ -1,5 +1,5 @@
 from src.recommendations import recommend
-from src.quickstarts import quickstart_documents, quickstart_uris
+from src.quickstarts import recipe_for, quickstart_documents, quickstart_uris
 from src.json_numbers import json_integer
 from src.catalog import has_field, catalog_summary, catalog_page, list_catalog_items, find_catalog_item, find_catalog_url, search_catalog, webops_capabilities
 
@@ -77,7 +77,7 @@ export func list_tools() {
         },
         {
             "name": "get_kujo_quickstart", "title": "Get a Kujo Quickstart",
-            "description": "Get a reviewed first-run recipe with setup commands, source links, and a smoke check. Omit recipe to list agent-approval, deterministic-eval, and webops-review.",
+            "description": "Get a reviewed first-run recipe with setup commands, source links, and a smoke check. Omit recipe to list all published IDs.",
             "inputSchema": object_schema("Quickstart recipe", {
                 "recipe": string_schema("Published quickstart ID", null, 64),
                 "kujo_version": string_schema("Optional installed Kujo version, for example 1.12.0", null, 32)
@@ -280,6 +280,19 @@ func quickstart_call(catalog, arguments) {
 }
 
 export func call_tool(catalog, name, arguments) {
+    called := dispatch_tool(catalog, name, arguments)
+    if name == "get_catalog_item" && called["ok"] && !called["result"]["isError"] {
+        item := called["result"]["structuredContent"]
+        recipe := recipe_for(item["slug"])
+        if recipe != null {
+            item["recipe_id"] := recipe["id"]
+            return tool_success(item)
+        }
+    }
+    return called
+}
+
+func dispatch_tool(catalog, name, arguments) {
     if name == "get_kujo_quickstart" && type(arguments) == "dict" { return quickstart_call(catalog, arguments) }
     examples := recovery_examples()
     if has_field(examples, name) == false || type(arguments) != "dict" { return base_call_tool(catalog, name, arguments) }

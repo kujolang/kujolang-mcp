@@ -1,5 +1,5 @@
 from src.catalog import find_catalog_item, search_phrase, search_catalog
-from src.quickstarts import quickstart_recipes
+from src.quickstarts import recipe_for
 
 # Each trigger is a whole phrase. More specific routes precede broader ones.
 export func stack_routes() {
@@ -30,12 +30,11 @@ export func reviewed_stack(catalog, route, limit) {
         rows = push(rows, {"score": 50, "matched_terms": [], "item": skill, "role": "optional_agent_skill"})
     }
     data := {"recommendations": rows, "status": "reviewed", "rationale": route["why"], "method": "Reviewed task mapping. Scores indicate role priority.", "next_step": "Inspect the primary project with get_catalog_item.", "prerequisites": ["Review the project setup instructions before use."]}
-    for recipe in quickstart_recipes() {
-        if recipe["catalog_slugs"][len(recipe["catalog_slugs"]) - 1] == slug || (slug == "lens" && recipe["id"] == "webops-review") {
-            data["recipe_id"] := recipe["id"]
-            data["prerequisites"] := recipe["prerequisites"]
-            data["next_step"] := "Call get_kujo_quickstart with recipe " + recipe["id"]
-        }
+    recipe := recipe_for(slug)
+    if recipe != null {
+        data["recipe_id"] := recipe["id"]
+        data["prerequisites"] := recipe["prerequisites"]
+        data["next_step"] := "Call get_kujo_quickstart with recipe " + recipe["id"]
     }
     return data
 }

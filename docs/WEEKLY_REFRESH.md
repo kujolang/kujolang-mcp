@@ -59,6 +59,7 @@ Workflow
    kujo run server.kujo -- --self-check
    kujo run tests/run_all.kujo
    node tests/worker_contract_test.mjs
+   node tests/recipe_smoke_test.mjs
    node tests/native_http_test.mjs
    Also exercise server/discover, one representative catalog search, and exact lookup for every changed catalog record using the repository's request mode or a local server.
 6. If verification fails, do not commit, push, or deploy. Preserve useful failure evidence and report the exact failing gate.

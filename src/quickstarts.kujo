@@ -22,6 +22,46 @@ export func quickstart_recipes() {
             "sources": ["https://github.com/kujolang/kujo/blob/c664762ef0e364e5183209b72a74c165e0a252f7/INSTALLATION.md", "https://github.com/kujolang/kujo/releases/tag/v1.12.0"]
         },
         {
+            "id": "rest-api",
+            "title": "Check a local REST API",
+            "goal": "Read the health of a disposable SQLite API.",
+            "catalog_slugs": ["kujo", "crud-api"],
+            "package_version": "1.0.3",
+            "source_commit": "b63f081524b1c52ba58c5f7949ab2862a7845a83",
+            "prerequisites": ["Git", "Kujo 1.12.0", "Network access for checkout", "curl", "Free loopback port 4100"],
+            "setup_commands": ["git clone --depth 1 --branch v1.0.3 https://github.com/kujolang/crud-api.git", "cd crud-api", "git rev-parse HEAD"],
+            "steps": ["Use a fresh checkout with default settings. Start the server with serve_command. It seeds data/kujo_crud_api.db and allows unauthenticated local writes. Keep it on loopback.", "Wait for the listening banner, then check health in another terminal. If the port is busy, stop here.", "Stop with Ctrl+C and discard the disposable checkout."],
+            "smoke": {"command": "curl -fsS http://127.0.0.1:4100/health", "expected": "JSON status=ok, database=connected and items=5 on a fresh database."},
+            "sources": ["https://github.com/kujolang/crud-api/blob/b63f081524b1c52ba58c5f7949ab2862a7845a83/README.md"],
+            "serve_command": "KUJO_CRUD_API_HOST=127.0.0.1 kujo run main.kujo"
+        },
+        {
+            "id": "static-site",
+            "title": "Build a static site from Markdown",
+            "goal": "Render the bundled sample content as local HTML.",
+            "catalog_slugs": ["kujo", "ssg"],
+            "package_version": "1.2.2",
+            "source_commit": "6e7d9d5008aebc54e1b97a3837b5344271d0d88c",
+            "prerequisites": ["Git", "Kujo 1.12.0", "Network access for checkout", "Node and npm satisfying package.json engines", "Network access for pinned npm dependencies"],
+            "setup_commands": ["git clone --depth 1 --branch v1.2.2 https://github.com/kujolang/ssg.git", "cd ssg", "git rev-parse HEAD", "npm ci --ignore-scripts --no-audit --no-fund"],
+            "steps": ["Inspect the Markdown in content and the build script. Install the locked minifier using the supplied setup command.", "Run the build locally. If esbuild is missing, check npm ci and the Node version.", "Inspect output/index.html. Nothing is published. Discard the temporary checkout when finished."],
+            "smoke": {"command": "kujo run ./build.kujo -- --site-url https://example.com", "expected": "Build complete, 4 posts and 3 pages. output/index.html exists."},
+            "sources": ["https://github.com/kujolang/ssg/blob/6e7d9d5008aebc54e1b97a3837b5344271d0d88c/README.md"]
+        },
+        {
+            "id": "document-qa",
+            "title": "Ask a question about local documents",
+            "goal": "Retrieve passages and citations from the bundled text corpus.",
+            "catalog_slugs": ["kujo", "rag"],
+            "package_version": "1.0.0",
+            "source_commit": "667af5bfa6a57a3c6e0788d1603f43e652a54864",
+            "prerequisites": ["Git", "Kujo 1.12.0", "Network access for checkout", "POSIX shell"],
+            "setup_commands": ["git clone --depth 1 --branch v1.0.0 https://github.com/kujolang/rag.git", "cd rag", "git rev-parse HEAD", "KUJO_RAG_EMBEDDING_PROVIDER=hash kujo run main.kujo --interpreter ingest --path ./examples/kujo_docs --recursive true"],
+            "steps": ["Use the bundled examples/kujo_docs directory. The hash provider needs no service or key. PDF inputs require separate text extraction.", "Ingest the four documents into data/rag_index.json. Stop if errors is nonempty or the provider differs from hash.", "Run the question and compare the first citation with the original text. If no citations appear, check the index path. Discard the temporary checkout."],
+            "smoke": {"command": "KUJO_RAG_EMBEDDING_PROVIDER=hash kujo run main.kujo --interpreter query --question \"How does Kujo handle module imports?\"", "expected": "JSON count=4 and first citation path ./examples/kujo_docs/LANGUAGE_SPEC.md, lines 1-6."},
+            "sources": ["https://github.com/kujolang/rag/blob/667af5bfa6a57a3c6e0788d1603f43e652a54864/README.md"]
+        },
+        {
             "id": "agent-approval",
             "title": "Run an offline agent approval check",
             "goal": "See an Agents SDK tool call stop at a human-approval boundary.",
@@ -99,4 +139,12 @@ export func quickstart_uris() {
     uris := ["kujolang://quickstarts"]
     for recipe in quickstart_recipes() { uris = push(uris, "kujolang://quickstarts/" + recipe["id"]) }
     return uris
+}
+
+export func recipe_for(slug) {
+    for recipe in quickstart_recipes() {
+        if slug == recipe["catalog_slugs"][0] && len(recipe["catalog_slugs"]) == 1 { return recipe }
+        if slug != "kujo" && index_of(recipe["catalog_slugs"], slug) >= 0 { return recipe }
+    }
+    return null
 }
