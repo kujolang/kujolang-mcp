@@ -81,6 +81,10 @@ Activity pairs the selected range (mint) with the preceding equal number of UTC 
 (orange) on one scale. Hover, focus or tap a column for both dates and counts. Weeks
 and months pair in calendar order, with boundary periods clipped to the applied dates.
 Unmatched periods and dates before collection are distinguished from zero calls.
+Change is selected calls minus previous calls, divided by previous calls for the
+percentage. Green indicates an increase and red a decrease. New activity from zero
+has no percentage. Missing observations suppress the comparison.
+
 
 Daily activity, tool, topic and outcome charts use the source-vendored Dither Kit 0.1.1
 paint engine. Its MIT license and source hashes live in src/cloudflare/vendor/dither-kit.

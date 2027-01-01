@@ -6,7 +6,19 @@ const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;r
 const day=value=>new Date(value).toISOString().slice(0,10);
 const today=()=>day(Date.now());
 const shift=(value,n)=>day(Date.parse(value+'T00:00:00Z')+n*86400000);
-function table(entries){const t=document.createElement('table');const head=document.createElement('tr');head.append(node('th','Category'),node('th','Calls'));t.append(head);for(const [k,v] of entries){const r=document.createElement('tr');r.append(node('td',k),node('td',v===null?'No data':number(v)));t.append(r);}return t;}
+function table(entries){
+ const t=document.createElement('table'),head=document.createElement('tr');
+ head.append(node('th','Category'),node('th','Calls'));
+ t.append(head);
+ const peak=Math.max(1,...entries.map(([,v])=>v??0));
+ for(const [key,value] of entries){
+  const row=document.createElement('tr'),label=node('td',key);
+  if(value)label.style.backgroundSize=(100*value/peak)+'% 2px';
+  row.append(label,node('td',value===null?'No data':number(value)));
+  t.append(row);
+ }
+ return t;
+}
 function column(value,peak,color){
  const bar=document.createElement('canvas');
  bar.className='day-bar';
@@ -21,13 +33,22 @@ function chart(entries,label){
  const plot=document.createElement('div');plot.className='daily-chart';plot.setAttribute('role','img');plot.setAttribute('aria-label',label+' Exact counts follow.');
  const peak=Math.max(1,...entries.map(([,v])=>v));
  for(const [name,value] of entries){
-  const bar=column(value,peak,[220,230,224]);
+  const bar=column(value,peak,[97,227,197]);
   bar.title=name+': '+number(value)+' calls';
   plot.append(bar);
  }
  return plot;
 }
-function activity(series){
+function change(current,previous){
+ if(current==null||previous==null)return {text:'No comparison',tone:''};
+ const diff=current-previous;
+ if(!diff)return {text:'0 calls · 0%',tone:''};
+ const sign=diff>0?'+':'−';
+ const rate=previous?Math.abs(diff)*100/previous:0;
+ const percent=previous===0?'New activity':sign+(rate<0.1?'<0.1':rate.toFixed(1))+'%';
+ return {text:sign+number(Math.abs(diff))+(Math.abs(diff)===1?' call':' calls')+' · '+percent,tone:diff>0?'increase':'decrease'};
+}
+function activity(series,partial){
  const box=el('daily'),exact=document.createElement('details');
  exact.append(node('summary','Exact period counts'));
  for(const s of series)exact.append(node('h3',s.label+' · '+s.range),table(s.entries));
@@ -49,11 +70,29 @@ function activity(series){
   const values=s.entries.map(([,v])=>v).filter(v=>v!==null);
   return {count,dates,total:values.length?values.reduce((a,b)=>a+b):null};
  });
+ const delta=document.createElement('strong');
+ if(series.length===2){
+  const field=document.createElement('div');
+  field.append(delta,node('span','Change vs previous'));
+  readout.append(field);
+ }
+ function difference(index){
+  const values=series.map((s,i)=>{
+   if(index!==undefined)return s.entries[index]?.[1];
+   return partial?null:fields[i].total;
+  });
+  return change(...values);
+ }
  let active;
  function show(index){
   if(active)active.className='bucket';
   active=plot.children[index];
   if(active)active.className='bucket active';
+  if(series.length===2){
+   const {text,tone}=difference(index);
+   delta.textContent=text;
+   delta.className=tone;
+  }
   series.forEach((s,i)=>{
    const {count,dates,total}=fields[i];
    const [label,value]=active?(s.entries[index]||['No matching period',null]):[s.range,total];
@@ -69,6 +108,7 @@ function activity(series){
    button.append(column(value,peak,s.color));
    return s.label+' '+label+', '+calls(value);
   });
+  if(series.length===2)labels.push('Change '+difference(index).text);
   button.setAttribute('aria-label',labels.join('. '));
   for(const event of ['pointerenter','focus','click'])button.addEventListener(event,()=>show(index));
   button.addEventListener('blur',()=>show());
@@ -76,7 +116,7 @@ function activity(series){
  }
  plot.addEventListener('pointerleave',()=>show());
  show();
- box.replaceChildren(readout,plot,node('small','Hover, tap or focus a column for exact counts. Periods align in order from the start of each range.'),exact);
+ box.replaceChildren(readout,plot,node('small','Hover, tap or focus a column for daily or grouped counts.'),exact);
 }
 async function getJson(url){const r=await fetch(url,{cache:'no-store',credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error(r.status===401?'Login expired.':'Request failed.');return r.json();}
 async function pages(q,generation){const rows=[];let cursor='';do{const data=await getJson('/analytics/data?'+new URLSearchParams({...q,...(cursor?{cursor}:{})}));if(generation!==requestGeneration)throw Error('Cancelled');rows.push(...data.rows);cursor=data.next_cursor;if(rows.length>100000)throw Error('Too much detail for one view. Narrow the date range; full downloads remain available.');}while(cursor);return rows;}
@@ -102,7 +142,21 @@ function timeSeries(rows,q,detailed,coveredFrom){
 function downloads(q,detailed){const box=el('downloads');box.replaceChildren();const add=(label,query,format)=>{const a=node('a',label);a.className='download';a.href='/analytics/export?'+new URLSearchParams({...query,format});a.setAttribute('download','');box.append(a);};for(const f of ['csv','json'])add('Applied view '+f.toUpperCase(),{...q,dataset:detailed?'details':'totals'},f);for(const f of ['csv','json'])add('Applied clients '+f.toUpperCase(),{...q,dataset:'clients'},f);for(const dataset of ['totals','details','clients'])for(const f of ['csv','json'])add('All '+dataset+' '+f.toUpperCase(),{dataset,from:'2000-01-01',to:today(),group:'day'},f);}
 function detailTables(rows){const tools={},topics={};for(const r of rows){const t=tools[r.tool]??={calls:0,errors:0,empty:0,slow:0};t.calls+=r.count;if(['tool_error','protocol_error'].includes(r.outcome))t.errors+=r.count;if(r.outcome==='empty')t.empty+=r.count;if(r.latency==='200ms_plus')t.slow+=r.count;if(r.topic!=='not_applicable'){const v=topics[r.topic]??={calls:0,empty:0};if(['success','empty'].includes(r.outcome)){v.calls+=r.count;if(r.outcome==='empty')v.empty+=r.count;}}}
  const box=el('details');box.replaceChildren();if(!rows.length){box.append(node('p','No detailed activity in this selection. Older totals may still exist.'));return;}
- for(const [title,data] of [['Tools',tools],['Topics',topics]]){box.append(node('h3',title));for(const [name,v] of Object.entries(data).sort((a,b)=>b[1].calls-a[1].calls)){box.append(node('p',name+' · '+number(v.calls)+' calls · '+(v.calls?(100*v.empty/v.calls).toFixed(1):'0')+'% empty'+('errors'in v?' · '+number(v.errors)+' errors · '+number(v.slow)+' at 200ms+':'')));}}
+ for(const [title,data] of [['Tools',tools],['Topics',topics]]){
+  const t=document.createElement('table'),head=document.createElement('tr');
+  const headers=[title,'Calls','Empty','Empty rate'];
+  if(data===tools)headers.push('Errors','≥200 ms');
+  head.append(...headers.map(h=>node('th',h)));
+  t.append(head);
+  for(const [name,v] of Object.entries(data).sort((a,b)=>b[1].calls-a[1].calls)){
+   const row=document.createElement('tr');
+   const cells=[name,number(v.calls),number(v.empty),(v.calls?100*v.empty/v.calls:0).toFixed(1)+'%'];
+   if(data===tools)cells.push(number(v.errors),number(v.slow));
+   row.append(...cells.map(value=>node('td',value)));
+   t.append(row);
+  }
+  box.append(t);
+ }
 }
 async function load(){const generation=++requestGeneration;clear();el('status').textContent='Loading retained aggregates…';
  try{
@@ -118,14 +172,14 @@ async function load(){const generation=++requestGeneration;clear();el('status').
   const search=t=>count(t,'search_outcome','empty')+count(t,'search_outcome','nonempty');
   const coveredFrom=detailed?info.state.details_since?.slice(0,10):info.first_day;
   const partial=!coveredFrom||previous.from<=coveredFrom;
-  const metrics=[['Tool calls',t=>count(t,'calls','tool')],['Initializations (not people)',t=>detailed?null:count(t,'calls','initialize')],['Empty search rate',t=>search(t)?100*count(t,'search_outcome','empty')/search(t):null],['Protocol / tool errors',t=>count(t,'outcome','protocol_error')+count(t,'outcome','tool_error')]];
+  const metrics=[['Tool calls',t=>count(t,'calls','tool')],['Initializations',t=>detailed?null:count(t,'calls','initialize')],['Empty search rate',t=>search(t)?100*count(t,'search_outcome','empty')/search(t):null],['Protocol & tool errors',t=>count(t,'outcome','protocol_error')+count(t,'outcome','tool_error')]];
   el('summary').replaceChildren();for(const [label,fn] of metrics){const a=document.createElement('article'),v=fn(nowTotals),p=fn(oldTotals),rate=label==='Empty search rate';a.append(node('h2',label));const n=node('div',v===null?'—':rate?v.toFixed(1)+'%':number(v));n.className='number';a.append(n);if(compare){const c=node('p',partial?'Previous period lacks full coverage':p===null||v===null?'No comparable observations':rate?(v-p).toFixed(1)+' percentage points vs previous':p===0?(v?'New activity; previous count 0':'No activity in either period'):((v-p)/p*100).toFixed(1)+'% vs previous');c.className='comparison';a.append(c);}el('summary').append(a);}
   el('coverage').textContent=q.from+' through '+q.to+' UTC · '+(detailed?'Filtered detailed counters':'All retained totals')+' · earliest recorded totals '+(info.first_day||'none')+' · detailed collection started '+(info.state.details_since||'unknown')+(compare?' · previous '+previous.from+' through '+previous.to:'')+'. Missing days may reflect no traffic or collection gaps; today and the first collection day are partial.';
   const empty=count(nowTotals,'search_outcome','empty'),valid=search(nowTotals);
   el('summary').children[2].append(node('p',number(empty)+' empty of '+number(valid)+' valid search-like calls'));
   const series=[{label:'Selected',color:[97,227,197],...timeSeries(rows,q,detailed,coveredFrom)}];
   if(compare)series.push({label:'Previous',color:[255,175,99],...timeSeries(prior,previous,detailed,coveredFrom)});
-  activity(series);
+  activity(series,partial);
   el('breakdowns').replaceChildren();for(const [dimension,title] of [['tool','MCP tools'],['topic','Search topics'],['item','Requested catalog items'],['profile','Installation profiles'],['outcome','Outcomes'],['results','Result counts'],['latency','Dispatch latency'],['revision','Catalog revisions']]){const a=document.createElement('article');a.append(node('h2',title));const entries=Object.entries(nowTotals[dimension]||{}).sort((a,b)=>b[1]-a[1]);if(entries.length){if(['tool','topic','outcome'].includes(dimension))a.append(chart(entries.slice(0,8),title+' top eight in table order.'));a.append(table(entries));}else a.append(node('p','No recorded activity.'));el('breakdowns').append(a);}
   el('features').replaceChildren();
   const start=info.state.features_since?.slice(0,10);
@@ -151,10 +205,12 @@ async function load(){const generation=++requestGeneration;clear();el('status').
       const feature=features.some(([key])=>key===dimension);
       if (!feature) panel.append(node('p','Collection started '+(info.state.error_reasons_since||'after migration 0004 is applied')+'.'));
       const values=Object.entries(nowTotals[dimension]||{}).sort((a,b)=>b[1]-a[1]);
+      panel.hidden=feature&&!values.length;
       panel.append(values.length?table(values):node('p','No recorded activity.'));
       el(feature?'features':'breakdowns').append(panel);
     }
   }
+  if(covered&&!detailed&&![...el('features').children].some(panel=>!panel.hidden))coverage.textContent+=' No activity recorded.';
   detailTables(detailed?rows:detailRows);
   const clientLabels={codex:'Codex',claude_code:'Claude Code',claude_duet:'Claude Duet',grok_bot:'Grok Bot',muse:'Muse',pi:'Pi',commandcode:'CommandCode',other:'Other',unknown:'Unknown'};
   const clients=el('clients');clients.replaceChildren();clients.append(node('p','Collection started '+(info.state.clients_since||'unknown')+'. Dates and tool/topic/revision filters apply. Earlier traffic has no client attribution. Names are self-reported and unverified; counts are not unique people.'));
@@ -163,7 +219,7 @@ async function load(){const generation=++requestGeneration;clear();el('status').
   if(Object.keys(combinations).length){clients.append(node('h3','Client / tool / outcome'),table(Object.entries(combinations).sort((a,b)=>b[1]-a[1])));}
 
   const state=info.state;el('health').replaceChildren();for(const message of ['Database read: '+info.database_read,'Hourly write/read heartbeat: '+info.heartbeat+' · '+(state.heartbeat||'not recorded'),'Last recorded traffic day: '+(info.last_day||'none'),'Private backup storage: '+(info.backups_configured?'configured':'MISSING'),'Last verified backup: '+(state.backup_success||'none'),'Backup attempt: '+(state.backup_attempt||'none')+' · '+(state.backup_error||'no recorded error'),'Historical archive through: '+(state.archive_through||'no completed historical day yet'),'History retention: daily aggregates retained until explicitly removed.',info.collection_note,...(info.facets_truncated?.length?['Filter suggestions limited to 1,000 values for '+info.facets_truncated.join(', ')+'. Exports still include all values.']:[])])el('health').append(node('p',message));
-  downloads(q,detailed);el('dashboard').hidden=false;el('reauth').hidden=true;el('status').textContent='Updated '+new Date().toLocaleTimeString()+'. Counts measure activity, not people or satisfaction.';
+  downloads(q,detailed);el('dashboard').hidden=false;el('reauth').hidden=true;el('status').textContent='Updated '+new Date().toLocaleTimeString()+'.';
  }catch(error){if(generation===requestGeneration){clear();el('reauth').hidden=false;el('status').textContent=error.message==='Cancelled'?'Request cancelled.':error.message+' Refresh or sign in again if needed.';}}
 }
 el('range').addEventListener('change',presets);for(const id of ['from','to'])el(id).addEventListener('change',()=>{el('range').value='custom';});
