@@ -74,3 +74,32 @@ assert.equal((await worker.fetch(new Request('https://mcp.kujolang.ai/mcp',{meth
 assert.equal((await worker.fetch(new Request('https://mcp.kujolang.ai/mcp',{method:'POST',headers:{'content-type':'application/json'},body:'x'.repeat(131073)}))).status,413);
 assert.equal((await request('no-such-method',{})).error.code,-32601);
 console.log('Worker contracts: exact item and recovery parity, installation profiles, quickstarts, modern MCP, and HTTP guards passed');
+
+async function browse(args, parity = false) {
+ const params = {name:'list_ecosystem', arguments:args};
+ const result = (await request('tools/call',params)).result;
+ if (parity) assert.deepEqual(result.structuredContent,native('tools/call',params).result.structuredContent);
+ return result.structuredContent;
+}
+for (const category of overview.result.structuredContent.categories) {
+ assert((await browse({category,limit:1},true)).returned > 0);
+}
+assert.equal((await browse({category:'Workflow',limit:1},true)).total,catalog.counts.workflows);
+assert.equal((await browse({category:'workflow',kind:'project'},true)).total,0);
+for (const limit of [1,100,200]) {
+ const seen = [];
+ let cursor = '';
+ do {
+  const page = await browse({limit,cursor},limit === 1 && seen.length < 2);
+  assert.equal(page.total,catalog.items.length);
+  assert.equal(page.has_more,!!page.next_cursor);
+  seen.push(...page.items.map(i=>i.slug));
+  assert(seen.length <= page.total && page.returned > 0);
+  cursor = page.next_cursor;
+ } while(cursor);
+ assert.deepEqual(seen,catalog.items.map(i=>i.slug));
+}
+const token = (await browse({limit:1})).next_cursor;
+for (const args of [{cursor:'old'+token},{cursor:token,kind:'skill'}]) {
+ assert.match((await browse(args,true)).error,/Restart/);
+}

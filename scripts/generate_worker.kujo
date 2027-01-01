@@ -61,7 +61,7 @@ func replace_section(source, opening, closing, replacement) {
 }
 
 worker = replace_section(worker, "const terms = ", "const publicItem = ", "")
-worker = replace_section(worker, "const search = ", "const list = ", read_file("src/cloudflare/catalog-search.js"))
+worker = replace_section(worker, "const matches = ", "const list = ", read_file("src/cloudflare/catalog-search.js"))
 webops_hook := "const query=q.value||'webops',capabilities=search('webops '+query,'','',limit.value,'webops-');return good({query,capabilities,returned:capabilities.length});"
 assert(index_of(template, webops_hook) >= 0, "Worker WebOps hook changed")
 worker = replace(worker, webops_hook, "return good(webopsCapabilities(q.value,limit.value));")

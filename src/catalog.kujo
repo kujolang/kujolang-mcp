@@ -164,6 +164,7 @@ func word_field(text) { return " " + search_phrase(text) + " " }
 
 func matches_filter(item, kind, category) {
     if kind != "" && to_lower(item["kind"]) != to_lower(kind) { return false }
+    if to_lower(category) == "workflow" { return item["kind"] == "workflow" }
     if category != "" && index_of(to_lower(item["category"]), to_lower(category)) < 0 { return false }
     return true
 }
@@ -182,6 +183,27 @@ func public_item(item) {
         "latest_release_url": release_url, "release_status": release_status,
         "source_path": item["source_path"], "provenance": "Reviewed committed Kujolang.ai content"
     }
+}
+
+export func catalog_page(catalog, kind, category, limit, cursor) {
+    prefix := catalog["source"]["snapshot_sha256"] + ":" + kind + ":" + category + ":"
+    started := cursor == ""
+    total := 0
+    items := []
+    next_cursor := ""
+    for item in catalog["items"] {
+        if matches_filter(item, kind, category) {
+            total = total + 1
+            if cursor == prefix + to_string(total) { started = true }
+            if started && len(items) < limit {
+                items = push(items, public_item(item))
+            } else if started && next_cursor == "" {
+                next_cursor = prefix + to_string(total)
+            }
+        }
+    }
+    if started == false { return null }
+    return {"items": items, "returned": len(items), "total": total, "has_more": next_cursor != "", "next_cursor": next_cursor, "filters": {"kind": kind, "category": category}}
 }
 
 export func list_catalog_items(catalog, kind, category, limit) {
@@ -325,9 +347,11 @@ export func webops_capabilities(catalog, query, limit) {
 }
 
 export func catalog_summary(catalog) {
+    categories := []
     runtime_version := ""
     runtime_release_url := ""
     for item in catalog["items"] {
+        if index_of(categories, item["category"]) < 0 { categories = push(categories, item["category"]) }
         if item["kind"] == "project" && item["slug"] == "kujo" {
             runtime_version = item["version"]
             if has_field(item, "latest_release_url") { runtime_release_url = item["latest_release_url"] }
@@ -336,7 +360,7 @@ export func catalog_summary(catalog) {
     return {
         "name": catalog["source"]["name"], "url": catalog["source"]["url"],
         "source_version": catalog["source"]["version"], "runtime_version": runtime_version, "runtime_release_url": runtime_release_url, "catalog_revision": catalog["source"]["snapshot_sha256"], "counts": catalog["counts"],
-        "categories": ["Primitives", "Tooling", "Showcase", "Agent Skill", "Workflow"],
+        "categories": sort(categories), "kinds": ["project", "skill", "workflow"],
         "default_install_command": catalog["installation"]["default_command"]
     }
 }

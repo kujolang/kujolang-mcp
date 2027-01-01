@@ -1,6 +1,6 @@
 from src.quickstarts import quickstart_documents, quickstart_uris
 from src.json_numbers import json_integer
-from src.catalog import has_field, catalog_summary, list_catalog_items, find_catalog_item, find_catalog_url, search_catalog, webops_capabilities
+from src.catalog import has_field, catalog_summary, catalog_page, list_catalog_items, find_catalog_item, find_catalog_url, search_catalog, webops_capabilities
 
 func string_schema(description, values, maximum) {
     schema := {"type": "string", "description": description}
@@ -35,6 +35,7 @@ export func list_tools() {
             "inputSchema": object_schema("Catalog filters", {
                 "kind": string_schema("Optional item type", ["project", "skill", "workflow"], 32),
                 "category": string_schema("Optional category such as Primitives, Tooling, Showcase, Agent Skill, or a workflow readiness label", null, 128),
+                "cursor": string_schema("Pass next_cursor with the same filters to continue", null, 256),
                 "limit": integer_schema("Maximum results", 1, 200)
             }, []),
             "annotations": read_only_annotations("List Kujo Ecosystem")
@@ -146,7 +147,7 @@ func base_call_tool(catalog, name, arguments) {
     }
 
     if name == "list_ecosystem" {
-        extra := unknown_argument(arguments, ["kind", "category", "limit"])
+        extra := unknown_argument(arguments, ["kind", "category", "limit", "cursor"])
         if extra != "" { return tool_error(extra) }
         kind := bounded_string_arg(arguments, "kind", "", 32)
         category := bounded_string_arg(arguments, "category", "", 128)
@@ -155,8 +156,11 @@ func base_call_tool(catalog, name, arguments) {
         if valid_kind(kind["value"]) == false { return tool_error("kind must be project, skill, or workflow") }
         if !category["ok"] { return tool_error(category["error"]) }
         if !limit["ok"] { return tool_error(limit["error"]) }
-        items := list_catalog_items(catalog, kind["value"], category["value"], limit["value"])
-        return tool_success({"items": items, "returned": len(items), "filters": {"kind": kind["value"], "category": category["value"]}})
+        cursor := bounded_string_arg(arguments, "cursor", "", 256)
+        if !cursor["ok"] { return tool_error(cursor["error"]) }
+        page := catalog_page(catalog, kind["value"], category["value"], limit["value"], cursor["value"])
+        if page == null { return tool_error("Invalid or stale cursor. Restart without cursor.") }
+        return tool_success(page)
     }
 
     if name == "search_kujo_catalog" {

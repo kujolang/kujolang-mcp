@@ -19,7 +19,25 @@ function quickstartTool(a) {
   return good({...data,version_check:tested ? 'tested' : 'unverified'});
 }
 
+function catalogPage(a) {
+  const {cursor, ...filters} = a;
+  const checked = baseTool('list_ecosystem', filters);
+  if (checked.isError) return checked;
+  const token = stringArg(a, 'cursor', '', 256);
+  if (token.error) return bad(token.error);
+  const {kind, category} = checked.structuredContent.filters;
+  const rows = DATA.items.filter(item => matches(item, kind, category));
+  const prefix = [DATA.source.snapshot_sha256, kind, category, ''].join(':');
+  const start = token.value ? rows.findIndex((_, i) => token.value === prefix + (i + 1)) : 0;
+  if (start < 0) return bad('Invalid or stale cursor. Restart without cursor.');
+  const items = rows.slice(start, start + (a.limit ?? 100)).map(publicItem);
+  const end = start + items.length;
+  return good({items, returned: items.length, total: rows.length, filters: {kind, category},
+    has_more: end < rows.length, next_cursor: end < rows.length ? prefix + (end + 1) : ''});
+}
+
 const tool = (name, a) => {
+  if (name === 'list_ecosystem') return catalogPage(a);
   if (name === 'get_kujo_quickstart') return quickstartTool(a);
   const examples = DATA.registry.recovery_examples;
   if (!own(examples, name)) return baseTool(name, a);
