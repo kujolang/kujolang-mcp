@@ -119,6 +119,8 @@ The resources expose overview, project, skill, workflow, installation, safety, a
 
 ## First run with an agent
 
+See the [new-user audit and action plan](docs/NEW_USER_AUDIT.md) for current coverage, workarounds and proposed improvements.
+
 Ask your connected MCP client to call `get_kujo_quickstart` with `{}` to list the recipes.
 Pass `{"recipe":"agent-approval"}`, `{"recipe":"deterministic-eval"}`, or
 `{"recipe":"webops-review"}` for the setup, pinned source, and expected result.
