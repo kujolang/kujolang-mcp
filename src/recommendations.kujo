@@ -1,7 +1,7 @@
 from src.catalog import find_catalog_item, search_phrase, search_catalog
 from src.quickstarts import recipe_for
 
-# Each trigger is a whole phrase. More specific routes precede broader ones.
+# One matching route is required for an endorsement. Multiple intents need clarification.
 export func stack_routes() {
     return [
         {"phrases": ["hello world", "first kujo program", "first program", "install kujo", "kujo command not found"], "slug": "kujo", "why": "Check the runtime and run a single file without dependencies."},
@@ -9,7 +9,7 @@ export func stack_routes() {
         {"phrases": ["static site", "static website", "markdown site"], "slug": "ssg", "why": "Render Markdown as a static website."},
         {"phrases": ["human approval", "agent approval"], "slug": "agents-sdk", "why": "Exercise a tool approval boundary offline."},
         {"phrases": ["accessibility", "a11y"], "slug": "lens", "why": "Collect automated findings and plan manual checks."},
-        {"phrases": ["pdf", "document retrieval", "retrieval over document", "document q a", "rag"], "slug": "rag", "why": "Retrieve cited passages from text. Extract PDF text separately before indexing."},
+        {"phrases": ["chat with my pdf", "chat with pdf", "ask my pdf", "query pdf", "search pdf", "document retrieval", "retrieval over document", "document q a", "rag"], "slug": "rag", "why": "Retrieve cited passages from text. Extract PDF text separately before indexing."},
         {"phrases": ["deterministic eval", "release gate", "http response with assertion"], "slug": "eval", "why": "Verify expected outputs using deterministic assertions."},
         {"phrases": ["send an email", "send email"], "slug": "email", "why": "Review email configuration and delivery effects before sending."}
     ]
@@ -33,8 +33,12 @@ export func reviewed_stack(catalog, route, limit) {
     recipe := recipe_for(slug)
     if recipe != null {
         data["recipe_id"] := recipe["id"]
+        data["recipe_package_version"] := recipe["package_version"]
         data["prerequisites"] := recipe["prerequisites"]
         data["next_step"] := "Call get_kujo_quickstart with recipe " + recipe["id"]
+        if primary["version"] != recipe["package_version"] {
+            data["next_step"] := data["next_step"] + ". Use its pinned package version for the demo."
+        }
     }
     return data
 }
@@ -46,14 +50,20 @@ export func generic_terms() {
 
 export func recommend(catalog, task, limit) {
     words := " " + search_phrase(task) + " "
+    routes := []
     for route in stack_routes() {
         for phrase in route["phrases"] {
             if index_of(words, " " + phrase + " ") >= 0 {
-                data := reviewed_stack(catalog, route, limit)
-                data["task"] := task
-                return data
+                routes = push(routes, route)
+                break
             }
         }
+        if len(routes) > 1 { break }
+    }
+    if len(routes) == 1 {
+        data := reviewed_stack(catalog, routes[0], limit)
+        data["task"] := task
+        return data
     }
     results := []
     generic := generic_terms()

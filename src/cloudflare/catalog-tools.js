@@ -42,7 +42,7 @@ const tool = (name, a) => {
   const item = result.structuredContent;
   const recipe = Object.values(DATA.registry.quickstarts.recipes).find(r =>
     item.slug === 'kujo' ? r.catalog_slugs.length === 1 : r.catalog_slugs.includes(item.slug));
-  return recipe ? good({...item,recipe_id:recipe.id}) : result;
+  return recipe ? good({...item,recipe_id:recipe.id,recipe_package_version:recipe.package_version}) : result;
 };
 
 function searchDocs(a) {
@@ -112,9 +112,9 @@ const dispatchTool = (name, a) => {
   }
   if (name === 'recommend_kujo_stack') {
     const words = ' ' + searchPhrase(data.task) + ' ';
-    const route = DATA.stacks.find(r => r.phrases.some(p => words.includes(' ' + p + ' ')));
-    if (route) return good({...route.data,task:data.task,
-      recommendations:route.data.recommendations.slice(0,a.limit ?? 6)});
+    const routes = DATA.stacks.filter(r => r.phrases.some(p => words.includes(' ' + p + ' ')));
+    if (routes.length === 1) return good({...routes[0].data,task:data.task,
+      recommendations:routes[0].data.recommendations.slice(0,a.limit ?? 6)});
     data.recommendations = data.recommendations.filter(row =>
       row.matched_terms.some(term => !DATA.generic_terms.includes(term)));
     data.method = 'Catalog matches only. No reviewed stack for this task.';

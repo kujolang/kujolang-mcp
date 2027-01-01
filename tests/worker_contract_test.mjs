@@ -54,11 +54,12 @@ for(const args of [{},...ids.map(recipe=>({recipe})),{recipe:'agent-approval',ku
   assert(recipe.catalog_slugs.every(slug=>catalog.items.some(item=>item.slug===slug)));
   assert(recipe.sources.every(url=>url.startsWith('https://github.com/kujolang/')));
   assert(recipe.smoke.command&&recipe.smoke.expected);
-  if (['rest-api','static-site','document-qa'].includes(recipe.id)) {
-   const slug = recipe.catalog_slugs[1];
+  {
+   const slug = recipe.catalog_slugs[1] ?? 'kujo';
    const item = (await request('tools/call',{name:'get_catalog_item',arguments:{slug}})).result.structuredContent;
    assert.equal(item.recipe_id,recipe.id);
-   assert.equal(item.version,recipe.package_version);
+   assert.equal(item.recipe_package_version,recipe.package_version);
+   if (['rest-api','static-site','document-qa'].includes(recipe.id)) assert.equal(item.version,recipe.package_version);
    assert(recipe.sources[0].includes('/'+recipe.source_commit+'/'));
   }
   if (recipe.id === 'hello-world') {

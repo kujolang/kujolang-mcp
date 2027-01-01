@@ -307,6 +307,7 @@ export func call_tool(catalog, name, arguments) {
         recipe := recipe_for(item["slug"])
         if recipe != null {
             item["recipe_id"] := recipe["id"]
+            item["recipe_package_version"] := recipe["package_version"]
             return tool_success(item)
         }
     }
