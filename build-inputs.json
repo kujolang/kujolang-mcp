@@ -2,7 +2,7 @@
   "schema_version": 1,
   "kujo_version": "v1.12.0",
   "website_repository": "kujolang/kujolang.ai",
-  "website_commit": "5fd7dd014bed3e39d62648bd2a5c530dde2520ec",
+  "website_commit": "3364613229f5b814c37f39370f9a70572afdd3b8",
   "framework_repository": "kujolang/mcp",
   "framework_commit": "8ae321844dece12d5e5f5c33614e7806555ad021",
   "framework_template_sha256": "119698b68d98d2c311dd336321852a9fbd04cad1d326f5cec939c3094bc4ced3"
