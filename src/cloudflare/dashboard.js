@@ -17,7 +17,7 @@ async function pages(q,generation){const rows=[];let cursor='';do{const data=awa
 function totals(rows,detailed){const result={};const add=(d,v,n)=>{result[d]??={};result[d][v]=(result[d][v]||0)+n;};for(const r of rows){if(!detailed){add(r.dimension,r.value,r.count);continue;}add('calls','tool',r.count);for(const d of ['tool','topic','outcome','latency','revision','item','profile','results'])if(r[d]&&r[d]!=='not_applicable')add(d,r[d],r.count);if(r.topic!=='not_applicable'&&['success','empty'].includes(r.outcome))add('search_outcome',r.outcome==='empty'?'empty':'nonempty',r.count);}return result;}
 function presets(){const range=el('range').value;if(range==='custom')return;el('to').value=today();el('from').value=range==='all'?(healthInfo?.first_day||today()):shift(today(),1-Number(range));}
 function options(field,values){const selected=el(field).value;values=[...values];if(selected&&!values.includes(selected))values.push(selected);el(field).replaceChildren();const all=node('option','All '+(field==='revision'?'revisions':field+'s'));all.value='';el(field).append(all);for(const v of values){const option=node('option',v);option.value=v;el(field).append(option);}el(field).value=values.includes(selected)?selected:'';}
-function clear(){el('dashboard').hidden=true;for(const id of ['summary','daily','breakdowns','details','health','downloads','clients'])el(id).replaceChildren();}
+function clear(){el('dashboard').hidden=true;for(const id of ['summary','daily','features','feature-coverage','breakdowns','details','health','downloads','clients'])el(id).replaceChildren();}
 function period(value,group){if(group==='month')return value.slice(0,7)+'-01';if(group==='week'){const weekday=new Date(value+'T00:00:00Z').getUTCDay();return shift(value,-((weekday+6)%7));}return value;}
 function timeSeries(rows,q,detailed){const counts=new Map();for(const r of rows)if(detailed||r.dimension==='calls'&&r.value==='tool')counts.set(r.day,(counts.get(r.day)||0)+r.count);const entries=[];let current=period(q.from,q.group);while(current<=q.to){entries.push([current,counts.get(current)||0]);current=q.group==='month'?day(Date.UTC(Number(current.slice(0,4)),Number(current.slice(5,7)),1)):shift(current,q.group==='week'?7:1);if(entries.length>20000)break;}return entries;}
 function downloads(q,detailed){const box=el('downloads');box.replaceChildren();const add=(label,query,format)=>{const a=node('a',label);a.className='download';a.href='/analytics/export?'+new URLSearchParams({...query,format});a.setAttribute('download','');box.append(a);};for(const f of ['csv','json'])add('Applied view '+f.toUpperCase(),{...q,dataset:detailed?'details':'totals'},f);for(const f of ['csv','json'])add('Applied clients '+f.toUpperCase(),{...q,dataset:'clients'},f);for(const dataset of ['totals','details','clients'])for(const f of ['csv','json'])add('All '+dataset+' '+f.toUpperCase(),{dataset,from:'2000-01-01',to:today(),group:'day'},f);}
@@ -46,13 +46,28 @@ async function load(){const generation=++requestGeneration;clear();el('status').
   el('summary').children[2].append(node('p',number(empty)+' empty of '+number(valid)+' valid search-like calls'));
   const entries=timeSeries(rows,q,detailed);const exact=document.createElement('details');exact.append(node('summary','Exact period counts'),table(entries));el('daily').replaceChildren();if(entries.length<=400)el('daily').append(chart(entries,'Tool calls by '+q.group));else el('daily').append(node('p','Choose week or month grouping to chart this long range.'));el('daily').append(exact);
   el('breakdowns').replaceChildren();for(const [dimension,title] of [['tool','MCP tools'],['topic','Search topics'],['item','Requested catalog items'],['profile','Installation profiles'],['outcome','Outcomes'],['results','Result counts'],['latency','Dispatch latency'],['revision','Catalog revisions']]){const a=document.createElement('article');a.append(node('h2',title));const entries=Object.entries(nowTotals[dimension]||{}).sort((a,b)=>b[1]-a[1]);if(entries.length){if(['tool','topic','outcome'].includes(dimension))a.append(chart(entries.slice(0,8),title+' top eight in table order.'));a.append(table(entries));}else a.append(node('p','No recorded activity.'));el('breakdowns').append(a);}
+  el('features').replaceChildren();
+  el('feature-coverage').textContent=detailed
+    ? 'Clear tool, topic and revision filters to see feature, resource and prompt totals.'
+    : 'Coverage from '+(info.state.features_since||'the next collection upgrade')+'. Counts reflect requests and suggestions. A response may show several examples. Local runs and installations are not tracked.';
   if (!detailed) {
-    for (const [dimension,title] of [['tool_error_reason','Tool call error reasons'],['transport_rejection','MCP transport rejections'],['discovery','MCP discovery']]) {
+    const features=[
+      ['quickstart','Quickstart requests'],['recipe_version','Quickstart version checks'],
+      ['docs_status','Documentation outcomes'],['docs_topic','Documentation examples returned'],
+      ['stack_status','Recommendation outcomes'],['stack_project','Primary projects recommended'],
+      ['stack_recipe','Recipes recommended'],['catalog_recipe','Recipes shown on item lookup'],
+      ['catalog_page','Catalog pages'],['catalog_kind','Catalog kinds'],['catalog_category','Catalog categories'],
+      ['webops_mode','WebOps requests'],['recovery','Recovery suggestions shown'],
+      ['resource','Resource reads'],['prompt','Prompt requests'],['server_version','Tool calls by server release']
+    ];
+    for (const [dimension,title] of [...features,['tool_error_reason','Tool call error reasons'],['transport_rejection','MCP transport rejections'],['discovery','MCP discovery']]) {
       const panel=node('article');
-      panel.append(node('h2',title),node('p','Collection started '+(info.state.error_reasons_since||'after migration 0004 is applied')+'.'));
+      panel.append(node('h2',title));
+      const feature=features.some(([key])=>key===dimension);
+      if (!feature) panel.append(node('p','Collection started '+(info.state.error_reasons_since||'after migration 0004 is applied')+'.'));
       const values=Object.entries(nowTotals[dimension]||{}).sort((a,b)=>b[1]-a[1]);
       panel.append(values.length?table(values):node('p','No recorded activity.'));
-      el('breakdowns').append(panel);
+      el(feature?'features':'breakdowns').append(panel);
     }
   }
   detailTables(detailed?rows:detailRows);
