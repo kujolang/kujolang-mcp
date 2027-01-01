@@ -56,7 +56,7 @@ try {
     try { await closed; } finally { clearTimeout(deadline); }
   }
 
-  const site = await checkout('static-site','ssg','6e7d9d5008aebc54e1b97a3837b5344271d0d88c');
+  const site = await checkout('static-site','ssg','ae811b79a074dc39587b58f3a169284f333e8db0');
   assert.equal(site.card.setup_commands[3],'npm ci --ignore-scripts --no-audit --no-fund');
   site.run('npm','ci','--ignore-scripts','--no-audit','--no-fund');
   const build = ['run','./build.kujo','--','--site-url','https://example.com'];

@@ -889,10 +889,10 @@
       "keywords": "SSG, Kujo ecosystem, Showcase, Publishing",
       "kind": "project",
       "last_updated": "2027-01-01",
-      "latest_release_url": "https://github.com/kujolang/ssg/releases/tag/v1.3.0",
+      "latest_release_url": "https://github.com/kujolang/ssg/releases/tag/v1.3.1",
       "launch_story": "An agent-inspectable publishing pipeline where content and generated output remain visible.",
       "release_status": "Version identifies the published release. The Kennel command selects the latest stable registry package; see scope_note for release boundaries.",
-      "scope_note": "SSG 1.3.0 adds collection schemas, taxonomy archives and full Markdown export. Minified builds require esbuild 0.28.2. Public read-only WebMCP remains enabled by default with ten local Ability workflows. The independently versioned Ability pack is 1.0.0; builds require approval and keyed idempotency. No hosted deployment service or deploy Ability is included.",
+      "scope_note": "SSG 1.3.1 adds collection schemas, taxonomy archives and full Markdown export. Minified builds require esbuild 0.28.2. Public read-only WebMCP remains enabled by default with ten local Ability workflows. The independently versioned Ability pack is 1.0.0; builds require approval and keyed idempotency. No hosted deployment service or deploy Ability is included.",
       "slug": "ssg",
       "source_path": "content/ecosystem/43-ssg.md",
       "tags": [
@@ -900,7 +900,7 @@
         "Publishing"
       ],
       "title": "SSG",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "website_url": "https://kujolang.ai/ecosystem/ssg/"
     },
     {
@@ -5043,10 +5043,10 @@
   ],
   "schema_version": "kujolang-mcp/catalog-v1",
   "source": {
-    "content_sha256": "55a2aa69f037aca86eaa86de87d285e4c3808f9ade90158a1f7b56760a8ede98",
+    "content_sha256": "005e95bb00c787b39cff3c77d1d7800e627aec1ca60ef72027c34bdb00112d8b",
     "name": "Kujolang.ai",
     "repository": "https://github.com/kujolang/kujolang.ai",
-    "snapshot_sha256": "790f1e39d58a911226f299975e68e39946716ed7b2c44f8b1994e8813b29c576",
+    "snapshot_sha256": "81d196079405514ef5db8ec6672bd0c36f2bcdcaac758383596683dab86a1ac1",
     "url": "https://kujolang.ai",
     "version": "1.3.1"
   }
