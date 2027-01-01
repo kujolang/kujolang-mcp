@@ -1,10 +1,10 @@
 # Kujolang.ai MCP Server
 
-[![Version](https://img.shields.io/badge/version-0.2.0-black)](https://github.com/kujolang/kujolang-mcp)
+[![Version](https://img.shields.io/badge/version-0.3.0-black)](https://github.com/kujolang/kujolang-mcp)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 [![built with Kujo](https://img.shields.io/badge/built%20with-Kujo-white.svg)](https://github.com/kujolang/kujo)
 
-Version **0.2.0** is the hardened preview of this read-only catalog server. The source release and hosted catalog have independent revisions; inspect `/health` and the generated provenance receipts for the current catalog. Existing operational and interoperability limitations remain in the linked review documents.
+Version **0.3.0** is the onboarding preview of this read-only catalog server. The source release and hosted catalog have independent revisions; inspect `/health` and the generated provenance receipts for the current catalog. Existing operational and interoperability limitations remain in the linked review documents.
 
 `kujolang-mcp` is a read-only Model Context Protocol server for discovering Kujo projects, primitives, tooling, showcases, agent skills, workflows, and reviewed installation guidance. The native runtime and catalog generator are written in Kujo. The generated Cloudflare adapter includes JavaScript for hosting and aggregate telemetry.
 
@@ -22,11 +22,12 @@ The public URL is `https://mcp.kujolang.ai/mcp` and health is `https://mcp.kujol
 - List and search projects, primitives, tooling, showcases, skills, and workflows.
 - Retrieve exact records with source links, install text, versions, and scope notes.
 - Receive small deterministic stack recommendations for concrete work.
+- Look up release-specific language examples and common errors.
 - Get a reviewed first-run recipe with setup and a smoke check.
 - Inspect default, grouped, and complete installer profiles without executing them.
 - Browse WebOps capabilities or search their catalog for a specific topic.
 
-All eight tools are read-only, deterministic, and idempotent. There is no write tool, arbitrary URL fetcher, filesystem-path input, shell input, package installer, deployment action, or secret-reading capability.
+All nine tools are read-only, deterministic, and idempotent. There is no write tool, arbitrary URL fetcher, filesystem-path input, shell input, package installer, deployment action, or secret-reading capability.
 
 ## Quick start
 
@@ -112,6 +113,7 @@ GitHub's listing request is a separate step.
 | `get_catalog_item` | Retrieve one exact item and its source-backed guidance |
 | `recommend_kujo_stack` | Return a compact deterministic match set for a task |
 | `get_installation` | Return default, core, AI, quality, showcase, operating, or complete install guidance |
+| `search_kujo_docs` | Find reviewed examples by topic or error for a specific Kujo release |
 | `get_kujo_quickstart` | List or retrieve a first-run recipe with prerequisites, source pins, and expected smoke output |
 | `list_webops_capabilities` | Search only the WebOps capability collection |
 
@@ -119,12 +121,36 @@ The resources expose overview, project, skill, workflow, installation, safety, a
 
 ## First run with an agent
 
-Ask your connected MCP client to call `get_kujo_quickstart` with `{}` to list the recipes.
-Pass `{"recipe":"agent-approval"}`, `{"recipe":"deterministic-eval"}`, or
-`{"recipe":"webops-review"}` for the setup, pinned source, and expected result.
-You can pass your installed version as `kujo_version` to see whether it matches the
-tested version. The same recipes are available under `kujolang://quickstarts`.
-Review the returned steps and run them in a fresh local workspace.
+Start with `get_kujo_quickstart` and `{"recipe":"hello-world"}`. Save the returned
+fixture in an empty directory and run the smoke command locally. Expect
+`Hello, Kujo!` on stdout. If Kujo is missing, follow the setup guidance first.
+The public server never runs these commands.
+
+Use `{}` to list all seven recipes. Other IDs are `rest-api`, `static-site`,
+`document-qa`, `agent-approval`, `deterministic-eval` and `webops-review`.
+Supply `kujo_version` to check the tested runtime. Recipes pin their own package
+versions, which can differ from the newest catalog release. Check
+`recipe_package_version` on linked items and reviewed recommendations before
+using an install command. For the demo, follow the recipe pin. Resource clients
+can read `kujolang://quickstarts` and append `/<recipe-id>` for a single recipe.
+
+| Goal | Call | What to do with the result |
+| --- | --- | --- |
+| Find an API example | `recommend_kujo_stack` with `{"task":"build a REST API"}` | Inspect the primary project and pass `recipe_id` to the quickstart tool as `recipe`. An agent skill is optional. |
+| Read a CSV file | `search_kujo_docs` with `{"query":"CSV","kujo_version":"1.12.0"}` | Save the fixture alongside `example.kujo`, copy the snippet into that file and run `kujo run example.kujo --interpreter`. |
+| Browse workflows | `list_ecosystem` with `{"kind":"workflow","limit":10}` | While `has_more` is true, pass `next_cursor` back as `cursor` with the same filters. Restart after a revision change. |
+
+The overview lists actual categories and kinds separately. The legacy category
+`Workflow` selects all workflow readiness levels. Listings include the matching
+`total` and page size `returned`.
+
+Recommendations distinguish `reviewed` task mappings from unverified `candidates`
+and `no_reviewed_match`. When multiple task mappings apply, clarify which
+outcome to start with. A PDF mention alone does not imply document retrieval.
+The documentation index covers Kujo 1.12.0 syntax,
+files, CSV, package management and common setup errors. Unknown releases return
+`unverified_version` with no snippets. Sources are pinned to reviewed commits.
+The [audit](docs/NEW_USER_AUDIT.md) records the baseline before these changes.
 
 Catalog lookup accepts an exact slug, title, or unambiguous URL recorded in the bundled
 catalog. A miss returns candidate slugs and a search fallback. Search and recommendation
@@ -143,6 +169,9 @@ src/http_security.kujo              Transport guards and security headers
 src/protocol.kujo                   JSON-RPC and MCP dispatch
 src/registry.kujo                   Tools, resources, and prompts
 src/catalog.kujo                    Catalog validation, indexing, and search
+src/recommendations.kujo            Reviewed task mappings and candidate filtering
+src/quickstarts.kujo                First-run cards and resource index
+src/documentation.kujo              Versioned language examples and sources
 data/catalog.json                   Reviewed deterministic catalog snapshot
 scripts/sync_catalog.kujo           Kujo-only catalog synchronization
 scripts/generate_worker.kujo        Kujo-only Worker generation
@@ -192,7 +221,16 @@ kujo run tests/run_all.kujo
 kujo run benchmarks/search_benchmark.kujo
 kujo run scripts/generate_worker.kujo -- --framework /path/to/mcp
 node --check dist/worker.js
+node tests/worker_contract_test.mjs
+node tests/search_relevance_test.mjs
+node tests/docs_test.mjs
 ```
+
+Use the runtime in `build-inputs.json` for release checks. Set `KENNEL_BIN` to
+Kennel 1.2.2 to also check the package example. Run `node tests/recipe_smoke_test.mjs`
+for the online clean-checkout tests. They use Git, npm, curl, a compatible Node
+release and a free loopback port 4100. They run pinned code in temporary directories
+and remove the checkouts on completion.
 
 The Worker generator verifies the framework template against `framework_template_sha256` in `build-inputs.json`. When reviewing a framework update, record the new template digest together with the framework commit.
 

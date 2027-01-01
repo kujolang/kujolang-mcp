@@ -1,6 +1,8 @@
-from src.quickstarts import quickstart_documents, quickstart_uris
+from src.documentation import search_docs
+from src.recommendations import recommend
+from src.quickstarts import recipe_for, quickstart_documents, quickstart_uris
 from src.json_numbers import json_integer
-from src.catalog import has_field, catalog_summary, list_catalog_items, find_catalog_item, find_catalog_url, search_catalog, webops_capabilities
+from src.catalog import has_field, catalog_summary, catalog_page, list_catalog_items, find_catalog_item, find_catalog_url, search_catalog, webops_capabilities
 
 func string_schema(description, values, maximum) {
     schema := {"type": "string", "description": description}
@@ -35,6 +37,7 @@ export func list_tools() {
             "inputSchema": object_schema("Catalog filters", {
                 "kind": string_schema("Optional item type", ["project", "skill", "workflow"], 32),
                 "category": string_schema("Optional category such as Primitives, Tooling, Showcase, Agent Skill, or a workflow readiness label", null, 128),
+                "cursor": string_schema("Pass next_cursor with the same filters to continue", null, 256),
                 "limit": integer_schema("Maximum results", 1, 200)
             }, []),
             "annotations": read_only_annotations("List Kujo Ecosystem")
@@ -75,12 +78,21 @@ export func list_tools() {
         },
         {
             "name": "get_kujo_quickstart", "title": "Get a Kujo Quickstart",
-            "description": "Get a reviewed first-run recipe with setup commands, source links, and a smoke check. Omit recipe to list agent-approval, deterministic-eval, and webops-review.",
+            "description": "Get a reviewed first-run recipe with setup commands, source links, and a smoke check. Omit recipe to list all published IDs.",
             "inputSchema": object_schema("Quickstart recipe", {
                 "recipe": string_schema("Published quickstart ID", null, 64),
                 "kujo_version": string_schema("Optional installed Kujo version, for example 1.12.0", null, 32)
             }, []),
             "annotations": read_only_annotations("Get a Kujo Quickstart")
+        },
+        {
+            "name": "search_kujo_docs", "title": "Search Kujo Documentation",
+            "description": "Search reviewed syntax, file, CSV, package and troubleshooting examples. Save any fixture beside example.kujo in a clean directory and run Kujo snippets with kujo run example.kujo --interpreter.",
+            "inputSchema": object_schema("Documentation lookup", {
+                "query": string_schema("Topic, function name or error", null, 512),
+                "kujo_version": string_schema("Optional exact release, e.g. 1.12.0", null, 32)
+            }, ["query"]),
+            "annotations": read_only_annotations("Search Kujo Documentation")
         },
         {
             "name": "list_webops_capabilities", "title": "List WebOps Capabilities",
@@ -140,13 +152,13 @@ func base_call_tool(catalog, name, arguments) {
         if extra != "" { return tool_error(extra) }
         summary := catalog_summary(catalog)
         summary["description"] := "Kujo is a VM-first programming language and local-first ecosystem for AI-native software, agent workflows, evidence, safety, and practical automation."
-        summary["discovery"] := ["Use list_ecosystem for a category", "Use search_kujo_catalog for a known capability", "Use recommend_kujo_stack for a task", "Use get_installation only after choosing a profile", "Use get_kujo_quickstart for a verified first run"]
+        summary["discovery"] := ["Start with get_kujo_quickstart recipe hello-world", "Use search_kujo_docs for language examples and errors", "Use list_ecosystem for a category", "Use search_kujo_catalog for a known capability", "Use recommend_kujo_stack for a task", "Use get_installation only after choosing a profile", "Use get_kujo_quickstart for a verified first run"]
         summary["trust_boundary"] := "This server is read-only and returns public catalog metadata. Install and execution commands are never run by the server."
         return tool_success(summary)
     }
 
     if name == "list_ecosystem" {
-        extra := unknown_argument(arguments, ["kind", "category", "limit"])
+        extra := unknown_argument(arguments, ["kind", "category", "limit", "cursor"])
         if extra != "" { return tool_error(extra) }
         kind := bounded_string_arg(arguments, "kind", "", 32)
         category := bounded_string_arg(arguments, "category", "", 128)
@@ -155,8 +167,11 @@ func base_call_tool(catalog, name, arguments) {
         if valid_kind(kind["value"]) == false { return tool_error("kind must be project, skill, or workflow") }
         if !category["ok"] { return tool_error(category["error"]) }
         if !limit["ok"] { return tool_error(limit["error"]) }
-        items := list_catalog_items(catalog, kind["value"], category["value"], limit["value"])
-        return tool_success({"items": items, "returned": len(items), "filters": {"kind": kind["value"], "category": category["value"]}})
+        cursor := bounded_string_arg(arguments, "cursor", "", 256)
+        if !cursor["ok"] { return tool_error(cursor["error"]) }
+        page := catalog_page(catalog, kind["value"], category["value"], limit["value"], cursor["value"])
+        if page == null { return tool_error("Invalid or stale cursor. Restart without cursor.") }
+        return tool_success(page)
     }
 
     if name == "search_kujo_catalog" {
@@ -193,12 +208,7 @@ func base_call_tool(catalog, name, arguments) {
         limit := int_arg(arguments, "limit", 6, 1, 12)
         if !task["ok"] || task["value"] == "" { return tool_error("task is required and must be a non-empty string") }
         if !limit["ok"] { return tool_error(limit["error"]) }
-        results := search_catalog(catalog, task["value"], "", "", limit["value"])
-        return tool_success({
-            "task": task["value"], "recommendations": results,
-            "method": "Deterministic term matching over the released Kujolang.ai catalog.",
-            "next_step": "Inspect each result with get_catalog_item before installing or executing anything."
-        })
+        return tool_success(recommend(catalog, task["value"], limit["value"]))
     }
 
     if name == "get_installation" {
@@ -228,6 +238,17 @@ func base_call_tool(catalog, name, arguments) {
             "source_build_command": install["source_command"],
             "safety_note": "Review the installer and selected profile before execution. This MCP server never executes install commands."
         })
+    }
+
+    if name == "search_kujo_docs" {
+        extra := unknown_argument(arguments, ["query", "kujo_version"])
+        if extra != "" { return tool_error(extra) }
+        query := bounded_string_arg(arguments, "query", "", 512)
+        version := bounded_string_arg(arguments, "kujo_version", "", 32)
+        if !query["ok"] { return tool_error(query["error"]) }
+        if query["value"] == "" { return tool_error("query is required and must be a non-empty string") }
+        if !version["ok"] { return tool_error(version["error"]) }
+        return tool_success(search_docs(query["value"], version["value"]))
     }
 
     if name == "list_webops_capabilities" {
@@ -280,6 +301,20 @@ func quickstart_call(catalog, arguments) {
 }
 
 export func call_tool(catalog, name, arguments) {
+    called := dispatch_tool(catalog, name, arguments)
+    if name == "get_catalog_item" && called["ok"] && !called["result"]["isError"] {
+        item := called["result"]["structuredContent"]
+        recipe := recipe_for(item["slug"])
+        if recipe != null {
+            item["recipe_id"] := recipe["id"]
+            item["recipe_package_version"] := recipe["package_version"]
+            return tool_success(item)
+        }
+    }
+    return called
+}
+
+func dispatch_tool(catalog, name, arguments) {
     if name == "get_kujo_quickstart" && type(arguments) == "dict" { return quickstart_call(catalog, arguments) }
     examples := recovery_examples()
     if has_field(examples, name) == false || type(arguments) != "dict" { return base_call_tool(catalog, name, arguments) }
@@ -329,10 +364,18 @@ export func call_tool(catalog, name, arguments) {
         if (has_field(arguments, "kind") && trim(arguments["kind"]) != "") || (has_field(arguments, "category") && trim(arguments["category"]) != "") {
             next = {"tool": name, "arguments": {"query": data["query"], "limit": 10}, "message": "Retry without kind and category filters."}
         }
+        else if search_docs(data["query"], "")["returned"] > 0 {
+            next = {"tool": "search_kujo_docs", "arguments": {"query": data["query"]}, "message": "Try a reviewed language example."}
+        }
         data["recovery"] := next
         return tool_success(data)
     }
     if name == "recommend_kujo_stack" && len(data["recommendations"]) == 0 {
+        if len(data["task"]) <= 512 && search_docs(data["task"], "")["returned"] > 0 {
+            data["next_step"] := "Try a reviewed language example."
+            data["recovery"] := {"tool": "search_kujo_docs", "arguments": {"query": data["task"]}}
+            return tool_success(data)
+        }
         data["next_step"] := "Try a short capability search or browse the ecosystem."
         data["recovery"] := {"tool": "list_ecosystem", "arguments": {"limit": 10}}
         return tool_success(data)

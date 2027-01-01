@@ -24,6 +24,10 @@ const overview=await compare('tools/call',{name:'get_kujo_overview',arguments:{}
 assert.equal(overview.result.structuredContent.runtime_version,catalog.items.find(i=>i.slug==='kujo').version);
 for(const profile of Object.keys(catalog.installation.profile_commands))await compare('tools/call',{name:'get_installation',arguments:{profile}});
 for(const slug of ['source','intake','cms','agent-city','kujo','ai-sdk','kennel','commerce','email','kujo-pi','kujo-opencode','bb-kujo','kujo-cmd','paperclip','watchdog','ssg','videoops-quality-review'])await compare('tools/call',{name:'get_catalog_item',arguments:{slug}});
+await compare('tools/call',{name:'search_kujo_docs',arguments:{query:'CSV'}});
+await compare('tools/call',{name:'recommend_kujo_stack',arguments:{task:'build a REST API'}});
+const page=await compare('tools/call',{name:'list_ecosystem',arguments:{category:'Workflow',limit:1}});
+await compare('tools/call',{name:'list_ecosystem',arguments:{category:'Workflow',limit:1,cursor:page.result.structuredContent.next_cursor}});
 const quickstarts=await compare('tools/call',{name:'get_kujo_quickstart',arguments:{}});
 for(const recipe of quickstarts.result.structuredContent.recipes){
  await compare('tools/call',{name:'get_kujo_quickstart',arguments:{recipe:recipe.id}});

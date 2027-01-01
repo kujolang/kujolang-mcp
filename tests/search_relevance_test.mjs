@@ -50,6 +50,21 @@ try {
       assert(results.every(result => fixture.browse ?
         result.matched_terms.length === 0 : result.matched_terms.some(term => term !== 'webops')), detail);
     }
+    if (fixture.recipe) {
+      assert.equal(data.recipe_id,fixture.recipe,detail);
+      assert(data.recipe_package_version);
+    }
+    if (fixture.unreviewed) {
+      assert.notEqual(data.status,'reviewed',detail);
+      assert.equal(data.recipe_id,undefined);
+      assert(data.question);
+    }
+    if (fixture.args?.limit) assert(slugs.length <= fixture.args.limit);
+    if (fixture.tool === 'recommend' && fixture.empty) assert.equal(data.status,'no_reviewed_match');
+    if (fixture.id === 'rest') {
+      assert.equal(results[1].role,'optional_agent_skill');
+      assert(results[0].profiles.includes('showcases'));
+    }
     if (fixture.first) assert.equal(slugs[0],fixture.first,detail);
     if (fixture.top) assert(fixture.top.some(slug => slugs.includes(slug)),detail);
     if (fixture.empty) assert.deepEqual(slugs,[],detail);

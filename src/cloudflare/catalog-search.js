@@ -1,3 +1,9 @@
+function matches(item, kind, category) {
+  if (kind && item.kind !== kind) return false;
+  if (category.toLowerCase() === 'workflow') return item.kind === 'workflow';
+  return item.category.toLowerCase().includes(category.toLowerCase());
+}
+
 // Mirrors the native ranker in src/catalog.kujo. Search rules and index are generated from Kujo.
 const searchRules = DATA.search_rules;
 

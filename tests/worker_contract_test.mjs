@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFile,mkdtemp,rm} from 'node:fs/promises';
+import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -15,7 +15,7 @@ assert.match(factory.install_command,/git clone --branch 0\.2\.1/);
 assert.ok(!Object.values(catalog.installation.profile_commands).some(command=>String(command).includes('software-factory')));
 for(const profile of Object.keys(catalog.installation.profile_commands)){const params={name:'get_installation',arguments:{profile}};const actual=await request('tools/call',params),other=native('tools/call',params);assert.equal(actual.result.isError,false);assert.deepEqual(actual.result.structuredContent.members,other.result.structuredContent.members);assert.equal(actual.result.structuredContent.command,other.result.structuredContent.command)}
 const overview=await request('tools/call',{name:'get_kujo_overview',arguments:{}});assert.equal(overview.result.structuredContent.runtime_version,catalog.items.find(i=>i.slug==='kujo').version);assert.equal(overview.result.structuredContent.runtime_version,native('tools/call',{name:'get_kujo_overview',arguments:{}}).result.structuredContent.runtime_version);
-const list=await request('tools/list',{});assert.equal(list.result.tools.length,8);assert.ok(list.result.tools.every(t=>t.annotations.readOnlyHint&&!t.annotations.destructiveHint));
+const list=await request('tools/list',{});assert.equal(list.result.tools.length,9);assert.ok(list.result.tools.every(t=>t.annotations.readOnlyHint&&!t.annotations.destructiveHint));
 for(const [name,args] of [['search_kujo_catalog',{query:'x'.repeat(513)}],['get_installation',{profile:'unknown'}],['get_catalog_item',{slug:'missing'}],['get_kujo_overview',{unexpected:true}]])assert.equal((await request('tools/call',{name,arguments:args})).result.isError,true);
 for(const [name,args,code] of [
  ['get_catalog_item',{slug:'https://github.com/kujolang/agents-sdk'}],
@@ -35,7 +35,7 @@ for(const [name,args,code] of [
  if(!code&&name!=='get_catalog_item')assert(actual.structuredContent.recovery);
 }
 const quickstart='get_kujo_quickstart';
-const ids=['agent-approval','deterministic-eval','webops-review'];
+const ids=['hello-world','rest-api','static-site','document-qa','agent-approval','deterministic-eval','webops-review'];
 const indexDoc=(await request('tools/call',{name:quickstart,arguments:{}})).result.structuredContent;
 assert.deepEqual(indexDoc.recipes.map(recipe=>recipe.id),ids);
 const resources=(await request('resources/list',{})).result.resources;
@@ -54,6 +54,23 @@ for(const args of [{},...ids.map(recipe=>({recipe})),{recipe:'agent-approval',ku
   assert(recipe.catalog_slugs.every(slug=>catalog.items.some(item=>item.slug===slug)));
   assert(recipe.sources.every(url=>url.startsWith('https://github.com/kujolang/')));
   assert(recipe.smoke.command&&recipe.smoke.expected);
+  {
+   const slug = recipe.catalog_slugs[1] ?? 'kujo';
+   const item = (await request('tools/call',{name:'get_catalog_item',arguments:{slug}})).result.structuredContent;
+   assert.equal(item.recipe_id,recipe.id);
+   assert.equal(item.recipe_package_version,recipe.package_version);
+   if (['rest-api','static-site','document-qa'].includes(recipe.id)) assert.equal(item.version,recipe.package_version);
+   assert(recipe.sources[0].includes('/'+recipe.source_commit+'/'));
+  }
+  if (recipe.id === 'hello-world') {
+   const cwd = await mkdtemp(join(tmpdir(),'kujo-first-'));
+   try {
+    await writeFile(join(cwd,recipe.fixture.path),recipe.fixture.content);
+    const run = spawnSync(process.env.KUJO_BIN || 'kujo',recipe.smoke.command.split(' ').slice(1),{cwd,encoding:'utf8'});
+    assert.equal(run.status,0,run.stderr);
+    assert.equal(run.stdout.trim(),recipe.smoke.expected);
+   } finally { await rm(cwd,{recursive:true}); }
+  }
   const params={uri:recipe.resource_uri};
   const resource=(await request('resources/read',params)).result.contents[0];
   assert.deepEqual(JSON.parse(resource.text),recipe);
@@ -73,4 +90,41 @@ assert.equal((await worker.fetch(new Request('https://mcp.kujolang.ai/mcp'))).st
 assert.equal((await worker.fetch(new Request('https://mcp.kujolang.ai/mcp',{method:'POST',body:'x'}))).status,415);
 assert.equal((await worker.fetch(new Request('https://mcp.kujolang.ai/mcp',{method:'POST',headers:{'content-type':'application/json'},body:'x'.repeat(131073)}))).status,413);
 assert.equal((await request('no-such-method',{})).error.code,-32601);
-console.log('Worker contracts: exact item and recovery parity, installation profiles, quickstarts, modern MCP, and HTTP guards passed');
+
+async function browse(args, parity = false) {
+ const params = {name:'list_ecosystem', arguments:args};
+ const result = (await request('tools/call',params)).result;
+ if (parity) assert.deepEqual(result.structuredContent,native('tools/call',params).result.structuredContent);
+ return result.structuredContent;
+}
+for (const category of overview.result.structuredContent.categories) {
+ assert((await browse({category,limit:1},true)).returned > 0);
+}
+assert.equal((await browse({category:'Workflow',limit:1},true)).total,catalog.counts.workflows);
+assert.equal((await browse({category:'workflow',kind:'project'},true)).total,0);
+for (const limit of [1,100,200]) {
+ const seen = [];
+ let cursor = '';
+ do {
+  const page = await browse({limit,cursor},limit === 1 && seen.length < 2);
+  assert.equal(page.total,catalog.items.length);
+  assert.equal(page.has_more,!!page.next_cursor);
+  seen.push(...page.items.map(i=>i.slug));
+  assert(seen.length <= page.total && page.returned > 0);
+  cursor = page.next_cursor;
+ } while(cursor);
+ assert.deepEqual(seen,catalog.items.map(i=>i.slug));
+}
+const token = (await browse({limit:1})).next_cursor;
+for (const args of [{cursor:'old'+token},{cursor:token,kind:'skill'}]) {
+ assert.match((await browse(args,true)).error,/Restart/);
+}
+
+for (const args of [{cursor:1},{cursor:'x'.repeat(257)},{cursor:token,limit:201},{cursor:token,extra:true}]) {
+ assert((await browse(args,true)).error);
+}
+const filtered = await browse({limit:2,category:'Workflow'});
+const nextPage = await browse({limit:3,category:'Workflow',cursor:filtered.next_cursor},true);
+assert.deepEqual(nextPage.items.map(i=>i.slug),catalog.items.filter(i=>i.kind==='workflow').slice(2,5).map(i=>i.slug));
+assert.deepEqual(await browse({limit:3,category:'Workflow',cursor:filtered.next_cursor}),nextPage);
+console.log('Worker contracts passed including filtered pagination, replay and recipe versions');

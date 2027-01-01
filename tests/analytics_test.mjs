@@ -27,6 +27,8 @@ await rpc('search_kujo_catalog',{query:'PRIVATE-QUERY@example.com installation'}
 assert(metric('topic','installation'));assert(metric('tool','search_kujo_catalog'));
 assert(!JSON.stringify(writes).includes('PRIVATE'));
 assert(writes.every(x=>x.values.length===3||x.values.length===9||x.values.length===8));
+writes.length=0;await rpc('search_kujo_docs',{query:'PRIVATE-QUERY CSV'});
+assert(metric('tool','search_kujo_docs'));assert(!JSON.stringify(writes).includes('PRIVATE'));
 for(const [header,value] of [['x-kujo-telemetry','off'],['dnt','1'],['sec-gpc','1']]){writes.length=0;await rpc('get_kujo_overview',{}, {[header]:value});assert.equal(writes.length,0);}
 writes.length=0;await rpc('get_catalog_item',{slug:'PRIVATE-ITEM'});assert(metric('item','unknown'));assert(metric('tool_error_reason','get_catalog_item/catalog_item_not_found'));assert(!JSON.stringify(writes).includes('PRIVATE'));
 writes.length=0;await rpc('get_catalog_item',{slug:'kujo'});assert(metric('item','kujo'));

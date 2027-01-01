@@ -1,3 +1,5 @@
+from src.documentation import documentation
+from src.recommendations import stack_routes, reviewed_stack, generic_terms
 # Generate the Cloudflare Worker from the generic framework adapter and the
 # reviewed catalog. This file is intentionally Kujo-authored.
 from src.catalog import load_catalog, catalog_search_rules
@@ -25,6 +27,13 @@ output_path := option_value(argv, "--out", "dist/worker.js")
 if starts_with(output_path, "/") == false { output_path = path_join(os_getcwd(), output_path) }
 assert(file_exists(template_path), "Cloudflare Worker template not found: " + template_path)
 catalog := load_catalog(catalog_path)
+stacks := []
+for route in stack_routes() {
+    stacks = push(stacks, {"phrases": route["phrases"], "data": reviewed_stack(catalog, route, 2)})
+}
+catalog["documentation"] := documentation()
+catalog["stacks"] := stacks
+catalog["generic_terms"] := generic_terms()
 catalog["server_version"] := SERVER_VERSION
 catalog["search_rules"] := catalog_search_rules()
 resources := {}
@@ -61,7 +70,15 @@ func replace_section(source, opening, closing, replacement) {
 }
 
 worker = replace_section(worker, "const terms = ", "const publicItem = ", "")
-worker = replace_section(worker, "const search = ", "const list = ", read_file("src/cloudflare/catalog-search.js"))
+worker = replace_section(worker, "const matches = ", "const tools = ", read_file("src/cloudflare/catalog-search.js"))
+# Keep template argument validation. Dispatch before materializing legacy results.
+page_args := "list_ecosystem:['kind','category','limit']"
+assert(index_of(template, page_args) >= 0, "Worker page schema changed")
+worker = replace(worker, page_args, "list_ecosystem:['kind','category','limit','cursor']")
+worker = replace_section(worker, "    if(name==='list_ecosystem'){const items=list(", "    const results=search(query.value",
+    "    if(name==='list_ecosystem')return catalogPage(a,kind.value,category.value,limit.value);")
+worker = replace_section(worker, "    return good({task:task.value,recommendations:search(", "  if(name==='get_installation'){",
+    "    return recommendStack(task.value,limit.value);\n  }")
 webops_hook := "const query=q.value||'webops',capabilities=search('webops '+query,'','',limit.value,'webops-');return good({query,capabilities,returned:capabilities.length});"
 assert(index_of(template, webops_hook) >= 0, "Worker WebOps hook changed")
 worker = replace(worker, webops_hook, "return good(webopsCapabilities(q.value,limit.value));")
@@ -110,7 +127,11 @@ write_file_atomic(path_join(dirname(output_path), "generation.json"), to_json_pr
     "generator_version": "4",
     "telemetry_bundle_sha256": sha256(telemetry),
     "generator_sha256": sha256(read_file("scripts/generate_worker.kujo")),
+    "recommendations_source_sha256": sha256(read_file("src/recommendations.kujo")),
+    "documentation_source_sha256": sha256(read_file("src/documentation.kujo")),
     "quickstarts_source_sha256": sha256(read_file("src/quickstarts.kujo")),
+    "worker_tools_sha256": sha256(read_file("src/cloudflare/catalog-tools.js")),
+    "worker_search_sha256": sha256(read_file("src/cloudflare/catalog-search.js")),
     "registry_source_sha256": sha256(read_file("src/registry.kujo")),
     "catalog_source_sha256": sha256(read_file("src/catalog.kujo")),
     "json_numbers_source_sha256": sha256(read_file("src/json_numbers.kujo")),

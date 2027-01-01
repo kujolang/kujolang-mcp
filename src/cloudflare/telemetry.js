@@ -4,7 +4,7 @@ const analyticsErrorReasons = new Set(['missing_argument','invalid_arguments','c
 const analyticsNewDimensions = new Set(['tool_error_reason','transport_rejection','discovery']);
 const analyticsSlugs = new Set(DATA.items.map(i => i.slug));
 const analyticsProfiles = new Set(Object.keys(DATA.registry.installations));
-const analyticsSearchTools = new Set(['search_kujo_catalog','recommend_kujo_stack','list_webops_capabilities']);
+const analyticsSearchTools = new Set(['search_kujo_catalog','search_kujo_docs','recommend_kujo_stack','list_webops_capabilities']);
 const analyticsTopics = [
   ['installation', /\b(install|installation|setup|package|kennel)\b/i],
   ['agents', /\b(agent|agents|approval|approvals|orchestration)\b/i],

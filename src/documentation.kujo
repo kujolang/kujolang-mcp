@@ -1,0 +1,73 @@
+from src.catalog import search_phrase
+
+# Reviewed notes and runnable examples. No remote fetches or user-supplied paths.
+export func documentation() {
+    root := "https://github.com/kujolang/kujo/blob/c664762ef0e364e5183209b72a74c165e0a252f7/"
+    return {"version": "1.12.0", "entries": [
+        {
+            "terms": ["csv", "parse csv rows", "comma separated"],
+            "id": "csv", "title": "Read CSV rows as strings",
+            "summary": "Pass the file text to parse_csv_rows. Row zero is the header in this fixture. Quoted commas are preserved. Check quoting and row widths on parse errors.",
+            "fixture": {"path": "people.csv", "content": "id,name\n1,\"Kujo, Team\"\n"},
+            "language": "kujo", "snippet": "rows := parse_csv_rows(read_file(\"people.csv\"))\nprint(rows[1][1])",
+            "expected": "Kujo, Team", "source": root + "docs/STANDARD_LIBRARY.md#L866-L874"
+        },
+        {
+            "terms": ["file not found", "no such file", "missing file", "file exists", "common error"],
+            "id": "missing-file", "title": "Check a relative path before reading",
+            "summary": "Start in an empty directory. If the check is false, verify the working directory and filename. Existence alone does not guarantee read permission.",
+            "language": "kujo", "snippet": "print(file_exists(\"absent.txt\"))", "expected": "false",
+            "source": root + "docs/STANDARD_LIBRARY.md#L324"
+        },
+        {
+            "terms": ["read file", "read a file", "file io", "read text", "file reading", "files", "file handling"],
+            "id": "files", "title": "Read a local text file",
+            "summary": "Run from the directory containing the fixture. read_file requires filesystem-read access and accepts regular files up to 8 MiB.",
+            "fixture": {"path": "note.txt", "content": "Ready"},
+            "language": "kujo", "snippet": "print(read_file(\"note.txt\"))",
+            "expected": "Ready", "source": root + "docs/STANDARD_LIBRARY.md#L312-L314"
+        },
+        {
+            "terms": ["syntax", "function", "print", "hello world", "first program"],
+            "id": "syntax", "title": "Define and call a function",
+            "summary": "Declare parameters after the function name and put the body inside braces.",
+            "language": "kujo", "snippet": "func greet(name) {\n    print(\"Hello, \" + name + \"!\")\n}\ngreet(\"Kujo\")",
+            "expected": "Hello, Kujo!", "source": root + "README.md#L70-L86"
+        },
+        {
+            "terms": ["kennel", "package", "dependency", "lockfile"],
+            "id": "packages", "title": "Manage project dependencies",
+            "summary": "Check Kennel first. For a fresh project, kennel init --name my-project creates the manifest. kennel add ability adds an example dependency and kennel install resolves packages. These steps modify the project and may use the network.",
+            "language": "shell", "snippet": "kennel --version", "expected": "Kennel 1.2.2",
+            "source": root + "README.md#L89-L108"
+        },
+        {
+            "terms": ["command not found", "not recognized", "kujo path", "install kujo", "missing kujo", "installation"],
+            "id": "path", "title": "Recover a missing Kujo executable",
+            "summary": "Reopen the terminal after installation. Check command -v kujo on POSIX or Get-Command kujo in PowerShell. If missing, compare PATH to the installation directory before retrying.",
+            "language": "shell", "snippet": "kujo --version", "expected": "kujo 1.12.0",
+            "source": root + "INSTALLATION.md#L1-L74"
+        }
+    ]}
+}
+
+export func search_docs(query, version) {
+    docs := documentation()
+    supported := version == "" || version == docs["version"] || version == "v" + docs["version"]
+    words := " " + search_phrase(query) + " "
+    results := []
+    status := "unverified_version"
+    if supported {
+        status = "no_reviewed_match"
+        for entry in docs["entries"] {
+            for term in entry["terms"] {
+                if index_of(words, " " + search_phrase(term) + " ") >= 0 {
+                    results = push(results, entry)
+                    status = "matched"
+                    break
+                }
+            }
+        }
+    }
+    return {"status": status, "kujo_version": docs["version"], "returned": len(results), "results": results}
+}

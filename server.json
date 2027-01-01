@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.kujolang/kujolang-mcp",
   "title": "Kujolang.ai MCP",
-  "description": "AI-native programming language and toolchain for accountable, verifiable agent-driven development.",
-  "version": "0.2.0",
+  "description": "Explore Kujo projects, skills and workflows with guided quickstarts and versioned docs.",
+  "version": "0.3.0",
   "repository": {
     "url": "https://github.com/kujolang/kujolang-mcp",
     "source": "github"
