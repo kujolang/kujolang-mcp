@@ -1,6 +1,6 @@
 [project]
 name = "kujolang-mcp"
-version = "0.2.0"
+version = "0.3.0"
 description = "Read-only Kujolang.ai ecosystem discovery MCP server."
 
 [kujo]

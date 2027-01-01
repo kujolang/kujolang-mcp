@@ -21,13 +21,13 @@
   "generator_version": "4",
   "json_numbers_source_sha256": "3eceb7f0d935b69899501a61e2780d4565e81d29c4600e31632e9b111f21d862",
   "parity_fixtures_sha256": "3a90a400f13f4c066ef9d9afe4bf164ecf922c38a859171b51b0b2a0f737a58a",
-  "protocol_source_sha256": "ac43db4ed5e46eb3050ef0770d0216f0402b29f7bd5a3ff969e3c363117712a4",
+  "protocol_source_sha256": "8f3d2d71db5213a314e55d508bf3da0c284e2cd109625feb0a4356ddb525c200",
   "quickstarts_source_sha256": "1b739356ef24f85e6fe811ca27fa04fb7af62efbc04cd198d00a791714d8f691",
   "recommendations_source_sha256": "4236cfab65de4976fdb5833f52512df99b12e5cddca709f31208940239c8620e",
   "registry_source_sha256": "f99792e284ebfd8e499e44b971527655d818aa99cad3ec28c5feb0f1efd70689",
   "telemetry_bundle_sha256": "ac82396eb9bb4e4d287acc14cb2e7e2ce148e0fff14e4c67c94bb4430908d811",
   "template_sha256": "119698b68d98d2c311dd336321852a9fbd04cad1d326f5cec939c3094bc4ced3",
   "worker_search_sha256": "dfc040d660465fb9b9ea73d9e0e5e55dcb1014eec7b391526fe786311e4a93e0",
-  "worker_sha256": "146894905c1d34924fb76b8d4f0ad3122e54f8d681baebeb80ac285d2cd2fc57",
+  "worker_sha256": "5c23bd0c9ef71da1c79b778e9f6e7f9feec39ecc93de5777ec9cf99d9a432b45",
   "worker_tools_sha256": "049a56c7ef02cbf84647f6a2cdabe7e645f8d4cfe322f47d7ee8f25dc19664bc"
 }
