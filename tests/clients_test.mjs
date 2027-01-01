@@ -54,3 +54,88 @@ assert.equal(count('tool_error_reason','unknown/unknown_tool'),1);
 assert.equal(count('discovery','tools/list/success'),1);
 assert.equal(count('transport_rejection','protocol_version'),1);
 assert(!JSON.stringify(db.prepare('SELECT * FROM daily_metrics').all()).includes('private-'));
+
+// Exercise actual aggregate SQL across the feature migration, including old Worker rows.
+const metricTotal=dimension=>db.prepare('SELECT COALESCE(SUM(count),0) AS n FROM daily_metrics WHERE dimension=?').get(dimension).n;
+const toolCall=(name,args={})=>attributedCall('tools/call',{name,arguments:args});
+await toolCall('get_kujo_quickstart');
+assert.equal(count('quickstart','index'),0);
+const previous=metricTotal('calls');
+db.exec(await readFile('migrations/0005_feature_usage.sql','utf8'));
+assert.equal(metricTotal('calls'),previous);
+assert.equal(count('discovery','tools/list/success'),1);
+const manifest=JSON.parse(await readFile('mcp.manifest.json','utf8'));
+for (const method of ['resources/list','prompts/list']) {
+ await attributedCall(method,{});
+ assert.equal(count('discovery',method+'/success'),1);
+}
+for (const uri of manifest.resources) {
+ await attributedCall('resources/read',{uri});
+ assert.equal(count('resource',uri+'/success'),1);
+}
+for (const name of manifest.prompts) {
+ await attributedCall('prompts/get',{name,arguments:{task:'private-task'}});
+ assert.equal(count('prompt',name+'/success'),1);
+}
+await attributedCall('resources/read',{uri:'private-uri'});
+await attributedCall('prompts/get',{name:'private-name',arguments:{}});
+assert.equal(count('resource','unknown/error'),1);
+assert.equal(count('prompt','unknown/error'),1);
+assert.equal(metricTotal('calls'),previous);
+const index=(await toolCall('get_kujo_quickstart')).result.structuredContent;
+assert.equal(count('quickstart','index'),1);
+for (const {id} of index.recipes) {
+ await toolCall('get_kujo_quickstart',{recipe:id,kujo_version:'1.12.0'});
+ assert.equal(count('quickstart',id),1);
+}
+assert.equal(count('recipe_version','tested'),7);
+await toolCall('get_kujo_quickstart',{recipe:'hello-world',kujo_version:'private-version'});
+await toolCall('get_kujo_quickstart',{recipe:'document-qa'});
+await toolCall('get_kujo_quickstart',{recipe:'private-recipe'});
+assert.equal(count('recipe_version','unverified'),1);
+assert.equal(count('recipe_version','not_supplied'),1);
+assert.equal(count('tool_error_reason','get_kujo_quickstart/quickstart_not_found'),1);
+assert.equal(metricTotal('quickstart'),10);
+for (const [query,id] of [['CSV','csv'],['read_file','files'],['functions','syntax'],['package','packages'],['command not found','path'],['no such file','missing-file']]) {
+ await toolCall('search_kujo_docs',{query});
+ assert(count('docs_topic',id)>0);
+}
+await toolCall('search_kujo_docs',{query:'private-terms'});
+await toolCall('search_kujo_docs',{query:'csv',kujo_version:'private-version'});
+assert.equal(count('docs_status','matched'),6);
+for(const status of ['no_reviewed_match','unverified_version']) assert.equal(count('docs_status',status),1);
+for (const task of ['build a REST API','build a REST API and a static site','read a CSV file']) await toolCall('recommend_kujo_stack',{task});
+for(const status of ['reviewed','candidates','no_reviewed_match']) assert.equal(count('stack_status',status),1);
+assert.equal(count('stack_project','crud-api'),1);
+assert.equal(count('stack_recipe','rest-api'),1);
+assert.equal(count('recovery','recommend_kujo_stack/search_kujo_docs'),1);
+await toolCall('get_catalog_item',{slug:'crud-api'});
+assert.equal(count('catalog_recipe','rest-api'),1);
+const first=(await toolCall('list_ecosystem',{limit:1,category:'Workflow'})).result.structuredContent;
+await toolCall('list_ecosystem',{category:'Workflow',cursor:first.next_cursor,limit:200});
+await toolCall('list_ecosystem',{category:'private-category',kind:'project'});
+assert.equal(count('catalog_category','Workflow'),2);
+assert.equal(count('catalog_category','other'),1);
+assert.equal(count('catalog_kind','project'),1);
+assert.equal(count('catalog_page','first/more'),1);
+assert.equal(count('catalog_page','continuation/end'),1);
+await toolCall('list_webops_capabilities');
+await toolCall('list_webops_capabilities',{query:'accessibility'});
+assert.equal(count('webops_mode','browse'),1);
+assert.equal(count('webops_mode','search'),1);
+await toolCall('get_kujo_overview');
+await toolCall('get_installation',{profile:'ai'});
+await toolCall('search_kujo_catalog',{query:'private-query'});
+for(const {name} of manifest.tools) assert(count('tool',name)>0);
+assert.equal(count('server_version',manifest.server.version),metricTotal('calls')-previous);
+const snapshot=()=>JSON.stringify(['daily_metrics','daily_details','daily_clients'].map(t=>db.prepare('SELECT * FROM '+t).all()));
+const before=snapshot();
+for (const headers of [{dnt:'1'},{'sec-gpc':'1'},{'x-kujo-telemetry':'off'}]) {
+ await attributedCall('tools/call',{name:'get_kujo_quickstart',arguments:{recipe:'hello-world'}},headers);
+ await attributedCall('resources/read',{uri:manifest.resources[0]},headers);
+ await attributedCall('prompts/get',{name:manifest.prompts[0],arguments:{task:'private-task'}},headers);
+}
+assert.equal(snapshot(),before);
+assert(!before.toLowerCase().includes('private-'));
+assert(!before.includes(first.next_cursor));
+console.log('Feature usage verified across tools, quickstarts, documentation, prompts, resources and opt-outs');

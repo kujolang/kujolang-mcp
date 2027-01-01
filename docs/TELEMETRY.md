@@ -15,6 +15,15 @@ rules; query text is discarded. Unknown item names are recorded only as "unknown
 transport rejection stages and discovery outcomes are also counted separately.
 Reason coverage begins with the error-attribution migration and Worker release.
 
+Feature counters record the server release, quickstart index and recipe IDs, version
+check categories, documentation outcomes and example IDs returned, stack outcomes,
+recommended projects and recipes, recipe links shown, recovery tools, catalog page
+and filter categories, and WebOps browse or search mode. Resource and prompt
+discovery, reads and requests use published names or a fixed unknown label and
+an outcome. These are daily aggregates. No pagination cursor, supplied version,
+custom filter text, prompt arguments or referring page is saved. Seeing a link
+or requesting a recipe does not establish that someone followed or ran it.
+
 No raw queries, prompts, request/response bodies, IP addresses (including hashes), user-agent
 strings, raw client names or versions, request IDs, credentials, cookies or persistent identifiers are
 written to analytics storage or its backups. Errors never include messages or inputs.

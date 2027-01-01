@@ -129,7 +129,7 @@ npx wrangler@4.151.3 r2 object get kujolang-mcp-analytics-backups/v2/index.json 
 
 Verify each object's SHA256 against its manifest before using it. The JSON schema is
 `{schema_version:2,day,totals:[{day,dimension,value,count}],details:[{day,tool,topic,outcome,latency,revision,item,profile,results,count}]}`.
-Restore into a fresh database created with migrations 0001 through 0004, not over the live database.
+Restore into a fresh database created with migrations 0001 through 0005, not over the live database.
 Import one selected snapshot per day (never sum snapshots or overlapping datasets), validate
 row counts/sums, then deliberately switch the binding after review. Recreate operational
 health state rather than presenting old heartbeats as fresh. Local automated tests restore
@@ -182,3 +182,32 @@ WebOps browse calls still count as tool activity. Successful calls with
 with no matching results count as empty, even when the response suggests browsing.
 Historical windows include the earlier behavior, including general WebOps responses.
 Compare empty rates across this change with the different coverage in mind.
+
+## Feature usage from MCP 0.3.0
+
+Apply migration 0005 before deploying the instrumented Worker. It copies the existing
+daily counters under the expanded dimension constraint and records `features_since`.
+New writes use that marker so an older database still accepts original tool counters.
+The first day can be partial. Earlier counts cannot be attributed to individual recipes.
+
+On the private dashboard, clear tool, topic and revision filters to see **Feature usage**.
+Date windows and day, week or month grouping apply. These dimensions also appear in
+the totals CSV, JSON and verified daily backups. They are independent counts and
+cannot be joined into a user journey.
+
+- `server_version` counts tool attempts by service release. Catalog revision is separate.
+- `quickstart` counts successful tool requests for the index or a recipe. Compare
+  `recipe_version` against recipe requests excluding the index. A missing version
+  is distinct from an unverified one. Failed calls remain under tool error reasons.
+- `docs_status` separates matches, misses and unsupported versions. `docs_topic`
+  counts each example returned. Several examples may appear in a single response.
+- `stack_status`, `stack_project` and `stack_recipe` show recommendation outcomes,
+  reviewed primary projects and suggested demos. `catalog_recipe` counts recipe links
+  on exact item lookups. `recovery` identifies the originating and suggested tools.
+- `catalog_page`, `catalog_kind` and `catalog_category` describe list requests.
+  Partial categories are grouped as other. `webops_mode` separates browse and search.
+- `resource` and `prompt` record read/get outcomes separately from tools. List calls
+  appear in discovery. Resource reads of recipes are separate from quickstart tool calls.
+
+These measures cannot identify X referrals, unique people, installs or local completion.
+Use the telemetry opt-out header for production verification.
