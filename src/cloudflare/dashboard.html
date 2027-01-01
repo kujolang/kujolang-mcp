@@ -1,30 +1,85 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kujo · Catalog analytics</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#111;color:#eee}body{max-width:1120px;margin:0 auto;padding:48px 24px}header{border-bottom:1px solid #444;padding-bottom:24px}h1{font-size:clamp(28px,5vw,48px);letter-spacing:-.04em;margin:8px 0}p{line-height:1.6;color:#bbb}a{color:#fff}.eyebrow{font-size:12px;letter-spacing:.15em}button,input{font:inherit;padding:12px;border:1px solid #777;border-radius:0}button{cursor:pointer;background:#eee;color:#111}input{background:#222;color:white;width:min(420px,80%)}#login{margin:32px 0}#status{min-height:24px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}article{border:1px solid #444;border-radius:0;padding:20px;margin:12px 0}h2{font-size:17px}.number{font-size:36px;font-weight:650}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}td,th{text-align:left;padding:9px 0;border-bottom:1px solid #333}td:first-child,th:first-child{width:75%;overflow-wrap:anywhere}td:last-child,th:last-child{text-align:right}.bar{height:5px;background:#ddd;border-radius:0;margin-top:6px}small{color:#aaa}#logout{margin-left:8px}footer{margin-top:36px;border-top:1px solid #444;padding-top:20px}[hidden]{display:none!important}
-.daily-chart{display:flex;align-items:flex-end;gap:4px;height:150px;border-bottom:1px solid #555;margin-top:24px}.day-bar{flex:1;min-width:0;image-rendering:pixelated;max-width:100%}summary{cursor:pointer;color:#bbb}details{margin-top:16px}
+:root{color-scheme:dark;--mint:#61e3c5;--line:#2a3540;--muted:#acbbc9;--panel:#141c24;font:15px system-ui,sans-serif;color:#eff6fb;background:#0c1117;accent-color:var(--mint)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{max-width:1200px;margin:auto;padding:26px clamp(14px,3vw,36px) 46px}
+header,.actions,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 20px}
+header{padding-bottom:20px;border-bottom:1px solid var(--line);margin-bottom:20px}
+h1{font-size:clamp(24px,3vw,32px);letter-spacing:-.045em;margin:4px 0 0}
+.eyebrow{display:flex;align-items:center;gap:9px;color:var(--mint);font:600 12px ui-monospace,monospace;letter-spacing:.13em}
+.eyebrow svg{fill:currentColor}
+a,summary:hover{color:var(--mint)}
+p,small,footer,#controls,.comparison,.readout span{color:var(--muted);font-size:13px;line-height:1.5}
+#status,.actions p{margin:0}
+.actions{padding:14px 0}
+.actions label{display:flex;align-items:center;gap:6px;cursor:pointer}
+button,summary{cursor:pointer}
+button{font:inherit}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:14px}
+article,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0;padding:18px}
+#breakdowns article,#features article{max-height:410px;overflow:auto;scrollbar-color:#485c69 transparent}
+#summary{grid-template-columns:repeat(4,minmax(0,1fr));margin:4px 0 14px}
+#summary article{border-top:3px solid var(--accent,var(--mint));background:linear-gradient(150deg,color-mix(in srgb,var(--accent,var(--mint)) 7%,var(--panel)),var(--panel) 80%)}
+#summary article:nth-child(2){--accent:#8eb9ff}
+#summary article:nth-child(3){--accent:#ffc380}
+#summary article:nth-child(4){--accent:#c8a7ff}
+#summary h2{color:var(--muted);font-size:14px;font-weight:500}
+#summary p{margin:4px 0 0;font-size:12px}
+.number{font-size:clamp(25px,3vw,36px);font-weight:650;letter-spacing:-.04em;margin-top:6px}
+h2,h3{font-size:16px;margin:0;letter-spacing:-.02em}
+h3{margin-top:20px}
+main>h2{font-size:21px;margin:28px 0 14px}
+summary{color:var(--muted);font-size:14px}
+details{margin-top:12px}
+.panel>summary{font-size:16px;font-weight:600;color:inherit}
+.panel>summary::marker{color:var(--mint)}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;margin-top:10px;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:10px 0;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted)}
+td:first-child,th:first-child{width:74%;overflow-wrap:anywhere;text-align:left}
+td:first-child{background:linear-gradient(#468d85,#468d85) left bottom/0 2px no-repeat}
+tr:hover td{background-color:#ffffff08}
+#details{overflow-x:auto}
+#details table{min-width:560px}
+#details :is(th,td):first-child{width:35%}
+#health p{overflow-wrap:anywhere}
+#downloads{display:flex;flex-wrap:wrap;gap:10px}
+.download,#logout{padding:8px 12px;border:1px solid #3b4b59;border-radius:6px;text-decoration:none;font-size:13px}
+.download:hover,#logout:hover{border-color:var(--mint)}
+footer{margin-top:24px}
+.daily-chart{display:flex;align-items:flex-end;gap:6px;height:86px;margin:18px 0}
+.day-bar{flex:1;min-width:0;image-rendering:pixelated;max-width:100%}
+@media(max-width:900px){#summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.grid{gap:9px}article,.panel{padding:12px}#summary h2{font-size:12px}.actions{align-items:start;flex-direction:column}}
 .filters{display:grid;grid-template-columns:1fr 150px 150px 1fr 1.3fr 1fr 1fr 44px;gap:10px}
 .filters label{display:grid;gap:6px;min-width:0;grid-template-columns:minmax(0,1fr)}
-.filters select,.filters input{box-sizing:border-box;min-width:0;width:100%;height:44px;font:inherit;font-size:14px;padding:0 7px;background:#222;color:#eee;border:1px solid #777;text-overflow:ellipsis}
+.filters select,.filters input{box-sizing:border-box;min-width:0;width:100%;height:44px;font:inherit;font-size:14px;padding:0 7px;background:var(--panel);color:#eff6fb;border:1px solid #40505f;border-radius:7px;text-overflow:ellipsis}
 @media(max-width:1079px){.filters{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:379px){.filters{grid-template-columns:1fr}}
-.activity{display:flex;overflow-x:auto;height:220px;border-bottom:1px solid #555;background:repeating-linear-gradient(to top,#303030 0 1px,transparent 1px 25%)}
+.activity{display:flex;overflow-x:auto;height:220px;border-bottom:1px solid #555;background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 25%)}
 .bucket{flex:1;min-width:16px;display:flex;align-items:flex-end;justify-content:center;gap:2px;background:transparent;border:0;padding:0 2px}
 .bucket .day-bar{width:0;max-width:56px}
 .bucket:is(:hover,:focus-visible,.active){background:#ffffff21;box-shadow:inset 0 0 0 1px #aaa}
 .bucket:is(:hover,:focus-visible,.active) canvas{filter:brightness(1.5) saturate(1.5)}
-.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin:16px 0;font-variant-numeric:tabular-nums}
-.readout strong{font-size:21px;display:block}
-.readout span{min-height:1.5em;display:block;color:#ddd;font-size:14px}
-input[type=checkbox]{width:auto}.comparison{font-size:13px;color:#bbb}.download{display:inline-block;margin:8px 20px 8px 0}#health p{overflow-wrap:anywhere}#details{overflow-x:auto}#details table{min-width:360px}.grid article{min-width:0}
-*,*::before,*::after{border-radius:0!important}#refresh{align-self:end;display:grid;place-items:center;width:44px;height:44px;padding:0}#refresh:hover,#refresh:focus-visible{background:#61e3c5}#refresh:active{background:#40bda2}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px;margin:16px 0;font-variant-numeric:tabular-nums}
+.readout strong{font-size:clamp(16px,1.8vw,21px);display:block}
+.readout span{display:block;margin-top:3px}
+.increase{color:#63e68c}
+.decrease{color:#ff838b}
+#daily small{display:block;margin-top:10px}
+#refresh{align-self:end;display:grid;place-items:center;width:44px;height:44px;padding:0;background:var(--mint);color:#08251f;border:0;border-radius:7px}
+#refresh:hover,#refresh:focus-visible{background:#b0ffed}
+#refresh:active{background:#40bda2}
 </style>
-<header><div class="eyebrow">KUJO / PRIVATE OPERATIONS</div><h1>Is the catalog helping?</h1><p>Aggregate activity and search coverage. No visitor identities. No saved queries.</p></header>
-<p><a href="/cdn-cgi/access/logout" id="logout">Sign out of Cloudflare Access</a></p>
+<header><div><div class="eyebrow"><svg aria-hidden="true" width="22" height="18" viewBox="0 0 22 18"><path d="M0 10h4v8H0zM6 4h4v14H6zM12 8h4v10h-4zM18 0h4v18h-4z"/></svg> KUJO / MCP</div><h1>Catalog analytics</h1></div>
 <p id="status" role="status" aria-live="polite">Loading private counters…</p>
+<a href="/cdn-cgi/access/logout" id="logout" title="Sign out of Cloudflare Access">Sign out</a></header>
 <p id="reauth" hidden><a href="/analytics">Sign in again</a></p>
 <section id="controls">
-<p>Explore retained daily aggregates. All dates are UTC; today's counts are provisional.</p>
+
 <div class="filters">
 <label>Range <select id="range"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 365 days</option><option value="all">All history</option><option value="custom">Custom</option></select></label>
 <label>From <input type="date" id="from"></label><label>Through <input type="date" id="to"></label>
@@ -71,20 +126,20 @@ SOFTWARE.
   <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" />
   <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" />
 </svg></button>
-</div><p><label><input type="checkbox" id="compare" checked> Compare with the previous equal-length period</label></p>
+</div><div class="actions"><label><input type="checkbox" id="compare" checked> Compare with previous period</label><span>UTC · Today’s counts are provisional</span></div>
 </section>
 <main id="dashboard" hidden>
-<p id="coverage"></p><div class="grid" id="summary"></div>
-<article><h2>Activity over time</h2><div id="daily"></div></article>
-<section aria-labelledby="feature-title">
-<h2 id="feature-title">Feature usage</h2>
+<div class="grid" id="summary"></div>
+<article><h2>Activity over time</h2><div id="daily"></div><details><summary>Data coverage</summary><p id="coverage"></p></details></article>
+<h2>Activity breakdown</h2>
+<div class="grid" id="breakdowns"></div>
+<details class="panel" open><summary>Feature usage</summary>
 <p id="feature-coverage"></p>
 <div class="grid" id="features"></div>
-</section>
-<div class="grid" id="breakdowns"></div>
-<article><h2>Tool reliability and search coverage</h2><p>These combined counters begin with the detailed-analytics upgrade. Older totals cannot be reconstructed into these combinations. “Empty” means a search returned no results, not that a person was dissatisfied.</p><div id="details"></div></article>
-<article><h2>Calling clients</h2><p>Initialization names and recognizable request User-Agent labels identify applications, not their underlying AI models. Unknown is explicit. No persistent identifiers or session linkage; an initialization never labels later calls. Other means an unrecognized initialization name. Generic SDK/browser headers remain Unknown.</p><div id="clients"></div></article>
-<article><h2>Collection and backup health</h2><div id="health"></div></article>
-<article><h2>Download your data</h2><p>Filtered exports use the applied dates and grouping. Full-history exports retain daily resolution; download totals, details and clients for the complete dataset. Current-day downloads can change while traffic arrives.</p><div id="downloads"></div></article>
-<article><h2>How to use this</h2><p>Prioritize popular catalog areas with empty searches or errors. Item and installation-profile requests indicate interest, not actual installation or use of downstream Kujo projects. Calls and initializations are not unique people. Nonempty results do not prove relevance or task completion. Topic classification is approximate. Dispatch latency excludes network and database time. Opt-outs, quotas and outages can cause undercounting; no raw queries or individual journeys are stored.</p></article></main>
-<footer><a href="/telemetry">Telemetry notice</a><p>Charts use Dither Kit. Daily aggregate history is retained long-term, with private automatic backups. Cloudflare Access uses secure operator login cookies. Public catalog analytics uses no tracking cookies or browser storage.</p></footer><script src="/analytics/app.js" defer></script></html>
+</details>
+<details class="panel"><summary>Tool reliability and search coverage</summary><p>These combined counters begin with the detailed-analytics upgrade. Older totals cannot be reconstructed into these combinations. “Empty” means a search returned no results, not that a person was dissatisfied.</p><div id="details"></div></details>
+<details class="panel"><summary>Calling clients</summary><p>Initialization names and recognizable request User-Agent labels identify applications, not their underlying AI models. Unknown is explicit. No persistent identifiers or session linkage; an initialization never labels later calls. Other means an unrecognized initialization name. Generic SDK/browser headers remain Unknown.</p><div id="clients"></div></details>
+<details class="panel"><summary>Collection and backup health</summary><div id="health"></div></details>
+<details class="panel"><summary>Download your data</summary><p>Filtered exports use the applied dates and grouping. Full-history exports retain daily resolution; download totals, details and clients for the complete dataset. Current-day downloads can change while traffic arrives.</p><div id="downloads"></div></details>
+<details class="panel"><summary>How to use this</summary><p>Prioritize popular catalog areas with empty searches or errors. Item and installation-profile requests indicate interest, not actual installation or use of downstream Kujo projects. Calls and initializations are not unique people. Nonempty results do not prove relevance or task completion. Topic classification is approximate. Dispatch latency excludes network and database time. Opt-outs, quotas and outages can cause undercounting; no raw queries or individual journeys are stored.</p></details></main>
+<footer><a href="/telemetry">Telemetry notice</a><span>Aggregate counts only · No saved queries or visitor identities · Charts by Dither Kit</span></footer><script src="/analytics/app.js" defer></script></html>
