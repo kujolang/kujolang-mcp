@@ -76,6 +76,12 @@ horizontal overflow. Do not save session cookies or login codes in test artifact
 `node tests/dashboard_test.mjs` covers rendering, expiration and stale-response clearing
 with an isolated DOM fixture, without production credentials.
 
+Use the refresh icon beside Revision to apply filters. Comparison toggles immediately.
+Activity pairs the selected range (mint) with the preceding equal number of UTC days
+(orange) on one scale. Hover, focus or tap a column for both dates and counts. Weeks
+and months pair in calendar order, with boundary periods clipped to the applied dates.
+Unmatched periods and dates before collection are distinguished from zero calls.
+
 Daily activity, tool, topic and outcome charts use the source-vendored Dither Kit 0.1.1
 paint engine. Its MIT license and source hashes live in src/cloudflare/vendor/dither-kit.
 Exact counts remain accessible in tables, zero values have zero-height bars, and no chart
