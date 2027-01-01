@@ -53,7 +53,7 @@ jobs:
           path: kujolang.ai
       - name: Install exact Kujo runtime
         id: kujo
-        uses: kujolang/kujo/.github/actions/setup-kujo@bc0abce09b599ab6c2a583767775e6ebc69e4775
+        uses: kujolang/kujo/.github/actions/setup-kujo@61784cb6daf70631c70fa8048fc2bb1a532e6be6
         with:
           version: ${{ steps.inputs.outputs.kujo }}
       - name: Check catalog and native assertions
