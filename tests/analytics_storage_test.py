@@ -17,6 +17,10 @@ c.executescript(Path('migrations/0004_error_attribution.sql').read_text())
 assert c.execute('SELECT SUM(count) FROM daily_metrics').fetchone()[0]==103
 assert c.execute("SELECT value FROM analytics_state WHERE key='error_reasons_since'").fetchone()
 c.execute(query,(str(today),'tool_error_reason','get_catalog_item/catalog_item_not_found'))
+c.executescript(Path('migrations/0005_feature_usage.sql').read_text())
+assert c.execute('SELECT SUM(count) FROM daily_metrics').fetchone()[0]==104
+assert c.execute("SELECT value FROM analytics_state WHERE key='features_since'").fetchone()
+c.execute(query,(str(today),'quickstart','hello-world'))
 for dimension,value in [('request','raw'),('tool','x'*129)]:
  try: c.execute(query,(str(today),dimension,value))
  except sqlite3.IntegrityError: pass

@@ -65,3 +65,20 @@ restored.exec(await readFile('migrations/0003_clients.sql','utf8'));
 for(const r of clientSnapshot.clients)restored.prepare('INSERT INTO daily_clients VALUES(?,?,?,?,?,?,?,?,?)').run(...['day','client','method','tool','outcome','source','topic','revision','count'].map(k=>r[k]));
 assert.equal(restored.prepare('SELECT SUM(count) AS n FROM daily_clients').get().n,1);
 console.log('Client filtering, complete export and backup restore passed');
+
+for (const file of ['0004_error_attribution.sql','0005_feature_usage.sql']) {
+ const migration=await readFile('migrations/'+file,'utf8');
+ db.exec(migration);
+ restored.exec(migration);
+}
+db.prepare('INSERT INTO daily_metrics VALUES(?,?,?,?)').run(liveDay,'quickstart','hello-world',3);
+const featureQuery=q('from='+liveDay+'&to='+liveDay);
+const featureCSV=await exportData(env,featureQuery,'csv').text();
+assert(featureCSV.includes('"quickstart","hello-world","3"'));
+const featureSnapshot=JSON.parse(objects.get(await backup(env,liveDay)));
+const feature=featureSnapshot.totals.find(row=>row.dimension==='quickstart');
+assert.equal(feature.count,3);
+restored.prepare('INSERT INTO daily_metrics VALUES(?,?,?,?)').run(feature.day,feature.dimension,feature.value,feature.count);
+assert.equal(restored.prepare("SELECT count FROM daily_metrics WHERE dimension='quickstart'").get().count,3);
+assert((await health(env)).state.features_since);
+console.log('Feature coverage, totals export and verified backup restore passed');

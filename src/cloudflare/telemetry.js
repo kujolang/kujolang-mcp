@@ -14,10 +14,70 @@ const analyticsTopics = [
   ['retrieval', /\b(rag|retrieval|embeddings|knowledge)\b/i],
   ['mcp', /\bmcp\b/i]
 ];
+// Each label is a fixed category or a reviewed identifier from the deployed bundle.
+const analyticsFeatures = new Set([
+  'server_version','quickstart','recipe_version','docs_status','docs_topic',
+  'stack_status','stack_project','stack_recipe','catalog_page','catalog_kind',
+  'catalog_category','catalog_recipe','webops_mode','recovery','resource','prompt'
+]);
+const analyticsRecipes = new Set(DATA.registry.quickstarts.index.recipes.map(r=>r.id));
+const analyticsDocs = new Set(DATA.documentation.entries.map(entry=>entry.id));
+const analyticsResources = new Set(DATA.registry.resources.map(r=>r.uri));
+const analyticsPrompts = new Set(DATA.registry.prompts.map(p=>p.name));
+const analyticsCategories = new Map(DATA.registry.overview.categories.map(c=>[c.toLowerCase(),c]));
+analyticsCategories.set('workflow','Workflow');
+
+function analyticsFeatureRows(rows,tool,data,args,isError) {
+  rows.push(['server_version',DATA.server_version]);
+  if (analyticsTools.has(data?.recovery?.tool)) rows.push(['recovery',tool+'/'+data.recovery.tool]);
+  if (isError) return;
+  switch(tool) {
+    case 'get_kujo_quickstart':
+      if (analyticsRecipes.has(data.id)) {
+        rows.push(['quickstart',data.id],['recipe_version',
+          ['tested','unverified'].includes(data.version_check)?data.version_check:'not_supplied']);
+      } else if (Array.isArray(data.recipes)) rows.push(['quickstart','index']);
+      break;
+    case 'search_kujo_docs':
+      if (['matched','unverified_version','no_reviewed_match'].includes(data.status)) {
+        rows.push(['docs_status',data.status]);
+      }
+      for (const entry of data.results) if (analyticsDocs.has(entry.id)) rows.push(['docs_topic',entry.id]);
+      break;
+    case 'recommend_kujo_stack': {
+      if (['reviewed','candidates','no_reviewed_match'].includes(data.status)) rows.push(['stack_status',data.status]);
+      const primary=data.recommendations.find(row=>row.role==='primary')?.item.slug;
+      if (analyticsSlugs.has(primary)) rows.push(['stack_project',primary]);
+      if (analyticsRecipes.has(data.recipe_id)) rows.push(['stack_recipe',data.recipe_id]);
+      break;
+    }
+    case 'get_catalog_item':
+      if (analyticsRecipes.has(data.recipe_id)) rows.push(['catalog_recipe',data.recipe_id]);
+      break;
+    case 'list_ecosystem': {
+      const page=typeof args?.cursor==='string' && trimText(args.cursor)?'continuation':'first';
+      rows.push(['catalog_page',page+'/'+(data.has_more?'more':'end')]);
+      rows.push(['catalog_kind',DATA.registry.overview.kinds.includes(data.filters.kind)?data.filters.kind:'all']);
+      const category=data.filters.category;
+      rows.push(['catalog_category',category?analyticsCategories.get(category.toLowerCase())||'other':'all']);
+      break;
+    }
+    case 'list_webops_capabilities':
+      rows.push(['webops_mode',data.mode==='browse'?'browse':'search']);
+  }
+}
+
 function analyticsRows(p, result, elapsed) {
   if (!object(p) || !result) return [];
-  if (['tools/list','server/discover'].includes(p.method)) {
+  if (['tools/list','server/discover','resources/list','prompts/list'].includes(p.method)) {
     return [['discovery', p.method + '/' + (result.error ? 'error' : 'success')]];
+  }
+  if (p.method==='resources/read' || p.method==='prompts/get') {
+    const resource=p.method==='resources/read';
+    const raw=resource?p.params?.uri:p.params?.name;
+    const key=typeof raw==='string'?trimText(raw):'';
+    const known=(resource?analyticsResources:analyticsPrompts).has(key);
+    return [[resource?'resource':'prompt',(known?key:'unknown')+'/'+(result.error?'error':'success')]];
   }
   if (!['initialize','tools/call'].includes(p.method)) return [];
   const candidate = typeof p.params?.name === 'string' ? trimText(p.params.name) : '';
@@ -31,6 +91,7 @@ function analyticsRows(p, result, elapsed) {
     ['revision', DATA.source.snapshot_sha256]];
   if (p.method === 'initialize') return rows;
   rows.push(['tool',tool]);
+  analyticsFeatureRows(rows,tool,data,p.params?.arguments,isError);
   if (isError) {
     const rpcReasons = {'-32601':'unknown_tool','-32603':'server_fault'};
     const reason = result.error ? rpcReasons[result.error.code] || 'invalid_rpc' :
@@ -81,11 +142,13 @@ function analyticsRecord(request, env, ctx, p, result, elapsed, transportRejecti
     if (!rows.length) return;
     const day = new Date().toISOString().slice(0,10);
     const writes = rows.map(([dimension,value]) => env.ANALYTICS_DB.prepare(
+      analyticsFeatures.has(dimension) ?
+        "INSERT INTO daily_metrics(day,dimension,value,count) SELECT ?,?,?,1 WHERE EXISTS (SELECT 1 FROM analytics_state WHERE key='features_since') ON CONFLICT(day,dimension,value) DO UPDATE SET count=count+1" :
       analyticsNewDimensions.has(dimension) ?
         "INSERT INTO daily_metrics(day,dimension,value,count) SELECT ?,?,?,1 WHERE EXISTS (SELECT 1 FROM analytics_state WHERE key='error_reasons_since') ON CONFLICT(day,dimension,value) DO UPDATE SET count=count+1" :
         'INSERT INTO daily_metrics(day,dimension,value,count) VALUES(?,?,?,1) ON CONFLICT(day,dimension,value) DO UPDATE SET count=count+1'
     ).bind(day,dimension,value));
-    if (transportRejection || ['tools/list','server/discover'].includes(p.method)) {
+    if (transportRejection || !['initialize','tools/call'].includes(p.method)) {
       ctx.waitUntil(Promise.resolve(env.ANALYTICS_DB.batch(writes)).catch(()=>{}));
       return;
     }
