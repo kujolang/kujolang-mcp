@@ -129,7 +129,9 @@ The public server never runs these commands.
 Use `{}` to list all seven recipes. Other IDs are `rest-api`, `static-site`,
 `document-qa`, `agent-approval`, `deterministic-eval` and `webops-review`.
 Supply `kujo_version` to check the tested runtime. Recipes pin their own package
-versions, which can differ from the newest catalog release. Resource clients
+versions, which can differ from the newest catalog release. Check
+`recipe_package_version` on linked items and reviewed recommendations before
+using an install command. For the demo, follow the recipe pin. Resource clients
 can read `kujolang://quickstarts` and append `/<recipe-id>` for a single recipe.
 
 | Goal | Call | What to do with the result |
@@ -143,7 +145,9 @@ The overview lists actual categories and kinds separately. The legacy category
 `total` and page size `returned`.
 
 Recommendations distinguish `reviewed` task mappings from unverified `candidates`
-and `no_reviewed_match`. The documentation index covers Kujo 1.12.0 syntax,
+and `no_reviewed_match`. When multiple task mappings apply, clarify which
+outcome to start with. A PDF mention alone does not imply document retrieval.
+The documentation index covers Kujo 1.12.0 syntax,
 files, CSV, package management and common setup errors. Unknown releases return
 `unverified_version` with no snippets. Sources are pinned to reviewed commits.
 The [audit](docs/NEW_USER_AUDIT.md) records the baseline before these changes.
