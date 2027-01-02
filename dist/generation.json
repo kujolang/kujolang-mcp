@@ -17,7 +17,7 @@
   "framework_template": "src/cloudflare/worker_template.js",
   "generated_from": "Kujo source and reviewed catalog",
   "generator": "kujolang-mcp/scripts/generate_worker.kujo",
-  "generator_sha256": "fb14e1749de4fdff264f7365993721c2ebbf0ce76117dec959e8ee4b44dd6017",
+  "generator_sha256": "6c6076d417867099d8e43ff6cc28f777c45ac1b5f4fc983bb54a0286e1e0b1da",
   "generator_version": "4",
   "json_numbers_source_sha256": "3eceb7f0d935b69899501a61e2780d4565e81d29c4600e31632e9b111f21d862",
   "parity_fixtures_sha256": "0b17b8ef1e78d6b238b1231d0e0f545597a77b55d99527d4fbf79c41c06f4c24",
@@ -25,9 +25,9 @@
   "quickstarts_source_sha256": "cc51e007b8926359b3ed83f71e89e8582fc63a55744de8b3e5821d7da8730b85",
   "recommendations_source_sha256": "4236cfab65de4976fdb5833f52512df99b12e5cddca709f31208940239c8620e",
   "registry_source_sha256": "f99792e284ebfd8e499e44b971527655d818aa99cad3ec28c5feb0f1efd70689",
-  "telemetry_bundle_sha256": "b0483a3adbfec04b3eff69aeba825e3b0c391d001bc74ab57ed40f5cf235b6ca",
+  "telemetry_bundle_sha256": "36c43d3ed1b993afcbe54e6df07e7ecd0689a66e6f4fe2ce5b2625a89e3fa006",
   "template_sha256": "119698b68d98d2c311dd336321852a9fbd04cad1d326f5cec939c3094bc4ced3",
   "worker_search_sha256": "dfc040d660465fb9b9ea73d9e0e5e55dcb1014eec7b391526fe786311e4a93e0",
-  "worker_sha256": "49f80f7fed1a8e7254de5ea2554d6abee45b9deeece0f6db46b2e3ea32826b55",
+  "worker_sha256": "a53d5b66c3f4b60bbe280b5f6e751ffa416983e9c6fe274ef651567e267d72d9",
   "worker_tools_sha256": "049a56c7ef02cbf84647f6a2cdabe7e645f8d4cfe322f47d7ee8f25dc19664bc"
 }
