@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 class Element {
- constructor(){this.children=[];this.style={};this.listeners={};this.hidden=true;this.textContent='';this.value='';this.checked=true;}
+ constructor(){this.children=[];this.style={};this.listeners={};this.hidden=true;this.textContent='';this.value='';this.checked=false;}
+ prepend(...nodes){this.children.unshift(...nodes);}
  append(...nodes){this.children.push(...nodes);}
  replaceChildren(...nodes){this.children=nodes;}
  getContext(){return {fillRect(){},fillStyle:''};}
@@ -11,6 +12,11 @@ class Element {
 }
 const elements=new Map();const document={getElementById(id){if(!elements.has(id))elements.set(id,new Element());return elements.get(id);},createElement(){return new Element();}};
 const el=id=>document.getElementById(id);el('range').value='30';el('group').value='day';
+const icon={cloneNode:()=>new Element()};
+el('metric-icons').content={children:Array(4).fill(icon)};
+el('report-icons').content={querySelector:()=>icon};
+const html=await readFile('src/cloudflare/dashboard.html','utf8');
+assert.doesNotMatch(html.match(/<input[^>]+id="compare"[^>]*>/)[0],/checked/);
 const window=new Element(),requests=[];let fail=false,pending=null;
 const date=new Date().toISOString().slice(0,10),rev='a'.repeat(64);
 const health={state:{features_since:date,details_since:'2020-01-01',heartbeat:new Date().toISOString(),backup_success:'2026-10-23'},facets:{tool:['search_kujo_catalog'],topic:['agents'],revision:[rev]},first_day:'2020-01-01',last_day:date,heartbeat:'recent',database_read:'ok',backups_configured:true,collection_note:'Best effort'};
@@ -30,6 +36,10 @@ assert.equal(el('features').children.length,16);
 assert(el('feature-coverage').textContent.includes(date));
 assert(el('feature-coverage').textContent.includes('Partial'));
 assert(JSON.stringify(el('features')).includes('"textContent":"17"'));
+assert.equal(el('daily').children[1].children[0].children.length,1);
+assert.equal(requests.filter(r=>r.url.includes('dataset=totals')).length,1);
+el('compare').checked=true;
+await el('compare').listeners.change();
 const [readout,plot]=el('daily').children;
 assert.equal(plot.children.length,30);
 const last=plot.children.at(-1);

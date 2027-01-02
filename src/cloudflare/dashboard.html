@@ -1,82 +1,204 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kujo · Catalog analytics</title>
 <style>
-:root{color-scheme:dark;--mint:#61e3c5;--line:#2a3540;--muted:#acbbc9;--panel:#141c24;font:15px system-ui,sans-serif;color:#eff6fb;background:#0c1117;accent-color:var(--mint)}
-*{box-sizing:border-box}
+@font-face{font-family:Departure;src:url(data:font/woff2;base64,__DEPARTURE_FONT__) format("woff2");font-display:swap}
+:root{--ink:#060606;--line:#d4d4d4;--muted:#5d5d5d;--paper:#f9f9f9;--mono:"SFMono-Regular","Cascadia Code","Liberation Mono",Menlo,monospace;--display:Departure,var(--mono);font:14px/1.5 var(--mono);background:var(--paper);color:var(--ink);accent-color:var(--ink)}
+*,*::before,*::after{box-sizing:border-box;border-radius:0}
 [hidden]{display:none!important}
-body{max-width:1200px;margin:auto;padding:26px clamp(14px,3vw,36px) 46px}
-header,.actions,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 20px}
-header{padding-bottom:20px;border-bottom:1px solid var(--line);margin-bottom:20px}
-h1{font-size:clamp(24px,3vw,32px);letter-spacing:-.045em;margin:4px 0 0}
-.eyebrow{display:flex;align-items:center;gap:9px;color:var(--mint);font:600 12px ui-monospace,monospace;letter-spacing:.13em}
-.eyebrow svg{fill:currentColor}
-a,summary:hover{color:var(--mint)}
-p,small,footer,#controls,.comparison,.readout span{color:var(--muted);font-size:13px;line-height:1.5}
-#status,.actions p{margin:0}
-.actions{padding:14px 0}
-.actions label{display:flex;align-items:center;gap:6px;cursor:pointer}
-button,summary{cursor:pointer}
-button{font:inherit}
-:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:14px}
-article,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0;padding:18px}
-#breakdowns article,#features article{max-height:410px;overflow:auto;scrollbar-color:#485c69 transparent}
-#summary{grid-template-columns:repeat(4,minmax(0,1fr));margin:4px 0 14px}
-#summary article{border-top:3px solid var(--accent,var(--mint));background:linear-gradient(150deg,color-mix(in srgb,var(--accent,var(--mint)) 7%,var(--panel)),var(--panel) 80%)}
-#summary article:nth-child(2){--accent:#8eb9ff}
-#summary article:nth-child(3){--accent:#ffc380}
-#summary article:nth-child(4){--accent:#c8a7ff}
-#summary h2{color:var(--muted);font-size:14px;font-weight:500}
-#summary p{margin:4px 0 0;font-size:12px}
-.number{font-size:clamp(25px,3vw,36px);font-weight:650;letter-spacing:-.04em;margin-top:6px}
-h2,h3{font-size:16px;margin:0;letter-spacing:-.02em}
-h3{margin-top:20px}
-main>h2{font-size:21px;margin:28px 0 14px}
-summary{color:var(--muted);font-size:14px}
-details{margin-top:12px}
-.panel>summary{font-size:16px;font-weight:600;color:inherit}
-.panel>summary::marker{color:var(--mint)}
-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;margin-top:10px;font-variant-numeric:tabular-nums}
-td,th{text-align:right;padding:10px 0;border-bottom:1px solid var(--line)}
-th{font-weight:500;color:var(--muted)}
-td:first-child,th:first-child{width:74%;overflow-wrap:anywhere;text-align:left}
-td:first-child{background:linear-gradient(#468d85,#468d85) left bottom/0 2px no-repeat}
-tr:hover td{background-color:#ffffff08}
+body{max-width:1280px;margin:auto;padding:0 clamp(16px,3vw,40px) 36px}
+button,select,input{font:inherit;color:inherit}
+button,select,summary,.section-head label{cursor:pointer}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:2px solid #1646d2;outline-offset:2px}
+.icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;flex:none}
+header,.brand,#logout,.title,footer,.section-head,.section-head label,h2,summary{display:flex;align-items:center;gap:12px}
+header{min-height:72px;border-bottom:1px solid;flex-wrap:wrap;padding:14px 0}
+.brand{font:700 22px var(--display);letter-spacing:-.04em}
+.product{border-left:1px solid #aaa;padding-left:16px;margin-left:4px}
+.product,.filters label,.grid h2,th{font:12px var(--display);letter-spacing:.055em;text-transform:uppercase}
+#status,.title span,.comparison,#summary p,small,footer,p,.readout span,dd{color:var(--muted);font-size:12px}
+#status{margin-left:auto}
+#logout{font-size:13px;text-decoration:none;gap:6px;margin-left:10px}
+#logout svg{width:17px}
+.title,.section-head,footer{justify-content:space-between;flex-wrap:wrap}
+.title{margin:26px 0 20px;align-items:baseline;gap:6px}
+h1,h2,h3{margin:0}
+h1{font:700 clamp(26px,4vw,48px)/1.12 var(--mono);letter-spacing:-.065em}
+h2,h3{font-size:17px;letter-spacing:-.035em}
+main>h2{font-size:24px;letter-spacing:-.055em;margin:32px 0 12px}
+.filters{display:grid;grid-template-columns:1.1fr 150px 150px 1fr 1.25fr .95fr 1fr 42px;gap:10px}
+.filters label{display:grid;min-width:0;gap:7px;grid-template-columns:minmax(0,1fr)}
+.filters select,.filters input,#refresh{min-width:0;width:100%;height:42px;border:1px solid var(--ink);padding:0 6px;background:white;font:13px var(--mono);text-overflow:ellipsis}
+#refresh{align-self:end;display:grid;place-items:center;background:var(--ink);color:white}
+#refresh:hover{background:#333}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid;border-left:1px solid}
+.grid article{background:white;border-right:1px solid;border-bottom:1px solid;padding:18px;min-width:0}
+.grid h2{font-size:13px;letter-spacing:.015em;overflow-wrap:anywhere}
+#summary{grid-template-columns:repeat(4,minmax(0,1fr));margin:22px 0 16px}
+#summary article{position:relative;isolation:isolate;overflow:hidden}
+#summary .icon{position:absolute;right:8px;bottom:6px;width:75px;height:75px;z-index:-1;stroke-width:1.4;opacity:.12;color:#1646d2}
+#summary article:nth-child(2) svg{color:#075d6c}
+#summary article:nth-child(3) svg{color:#765000}
+#summary article:nth-child(4) svg{color:#a31515}
+.number{font:clamp(28px,3.1vw,42px)/1.3 var(--display);letter-spacing:-.065em;margin-top:8px}
+#summary p{margin:3px 0 0}
+.trend{background:white;border:1px solid;padding:20px}
+.section-head label{font-size:13px;gap:8px}
+#compare{appearance:none;width:16px;height:16px;border:1px solid;margin:0;cursor:pointer}
+#compare:checked{background:black;box-shadow:inset 0 0 0 3px white}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px;margin:15px 0}
+.readout strong{display:block;font-size:17px}
+.increase{color:#0f6b35}
+.decrease{color:#a31515}
+.activity,.daily-chart{display:flex;align-items:flex-end}
+.activity{overflow-x:auto;height:238px;padding-bottom:27px;background:repeating-linear-gradient(to top,#e7e7e7 0 1px,transparent 1px 25%) top/100% calc(100% - 27px) no-repeat}
+.bucket{position:relative;flex:1;min-width:10px;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:1px;background:transparent;border:0;border-bottom:1px solid;padding:0 1px}
+.bucket[data-unavailable]{background:repeating-linear-gradient(135deg,#eee 0 1px,transparent 1px 6px)}
+.single .bucket{min-width:3px;padding:0 1px 0 0}
+@media(max-width:610px){.single .bucket[data-interior]::after{display:none}}
+@media(min-width:941px){#breakdowns article:last-child:nth-child(3n+2){grid-column:span 2}}
+.bucket::after{content:attr(data-tick);position:absolute;bottom:-24px;white-space:nowrap;font:11px var(--display);color:var(--muted)}
+.bucket:first-child::after{left:0}
+.bucket:last-child::after{right:0}
+.day-bar{flex:1;min-width:0;width:0;max-width:62px;image-rendering:pixelated}
+.bucket:is(:hover,:focus-visible,.active){background:#e2eafa;box-shadow:inset 0 0 0 1px #1646d2}
+.bucket:is(:hover,:focus-visible,.active) canvas{background:#777}
+.bucket:is(:hover,:focus-visible,.active) canvas+canvas{background:#92adff}
+#daily small{display:block;margin:8px 0}
+.daily-chart{gap:6px;height:75px;margin:14px 0}
+#breakdowns article,#features article{max-height:350px;overflow:auto}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;margin-top:12px}
+td,th{text-align:right;padding:9px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted)}
+td:first-child,th:first-child{width:72%;text-align:left;overflow-wrap:anywhere}
+td:first-child{background:linear-gradient(#888,#888) left bottom/0 2px no-repeat}
+tr:hover td,summary:hover{background:#eee}
 #details{overflow-x:auto}
-#details table{min-width:560px}
-#details :is(th,td):first-child{width:35%}
-#health p{overflow-wrap:anywhere}
-#downloads{display:flex;flex-wrap:wrap;gap:10px}
-.download,#logout{padding:8px 12px;border:1px solid #3b4b59;border-radius:6px;text-decoration:none;font-size:13px}
-.download:hover,#logout:hover{border-color:var(--mint)}
-footer{margin-top:24px}
-.daily-chart{display:flex;align-items:flex-end;gap:6px;height:86px;margin:18px 0}
-.day-bar{flex:1;min-width:0;image-rendering:pixelated;max-width:100%}
-@media(max-width:900px){#summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:520px){.grid{gap:9px}article,.panel{padding:12px}#summary h2{font-size:12px}.actions{align-items:start;flex-direction:column}}
-.filters{display:grid;grid-template-columns:1fr 150px 150px 1fr 1.3fr 1fr 1fr 44px;gap:10px}
-.filters label{display:grid;gap:6px;min-width:0;grid-template-columns:minmax(0,1fr)}
-.filters select,.filters input{box-sizing:border-box;min-width:0;width:100%;height:44px;font:inherit;font-size:14px;padding:0 7px;background:var(--panel);color:#eff6fb;border:1px solid #40505f;border-radius:7px;text-overflow:ellipsis}
+#details table{min-width:590px}
+#details :is(th,td):first-child{width:34%}
+#health,dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#health p{background:var(--paper);margin:0;padding:12px;overflow-wrap:anywhere}
+dd{margin:0}
+summary{padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+';margin-left:auto;font:18px var(--display)}
+details[open]>summary:after{content:'−'}
+.panel{background:white;border:1px solid;padding:0 18px}
+.panel+.panel{border-top:0}
+.panel>summary{padding:16px 18px;margin:0 -18px;font-size:15px;font-weight:bold;border:0}
+.panel[open]{padding-bottom:18px}
+.panel[open]>summary{margin-bottom:14px;border-bottom:1px solid var(--line)}
+#downloads{display:flex;flex-wrap:wrap;gap:8px}
+.download{padding:8px 12px;border:1px solid;text-decoration:none;font-size:13px}
+.download:hover{background:#060606;color:white}
+footer{margin-top:30px;border-top:1px solid;padding-top:16px}
 @media(max-width:1079px){.filters{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:700px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:379px){.filters{grid-template-columns:1fr}}
-.activity{display:flex;overflow-x:auto;height:220px;border-bottom:1px solid #555;background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 25%)}
-.bucket{flex:1;min-width:16px;display:flex;align-items:flex-end;justify-content:center;gap:2px;background:transparent;border:0;padding:0 2px}
-.bucket .day-bar{width:0;max-width:56px}
-.bucket:is(:hover,:focus-visible,.active){background:#ffffff21;box-shadow:inset 0 0 0 1px #aaa}
-.bucket:is(:hover,:focus-visible,.active) canvas{filter:brightness(1.5) saturate(1.5)}
-.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px;margin:16px 0;font-variant-numeric:tabular-nums}
-.readout strong{font-size:clamp(16px,1.8vw,21px);display:block}
-.readout span{display:block;margin-top:3px}
-.increase{color:#63e68c}
-.decrease{color:#ff838b}
-#daily small{display:block;margin-top:10px}
-#refresh{align-self:end;display:grid;place-items:center;width:44px;height:44px;padding:0;background:var(--mint);color:#08251f;border:0;border-radius:7px}
-#refresh:hover,#refresh:focus-visible{background:#b0ffed}
-#refresh:active{background:#40bda2}
+@media(max-width:940px){.grid,#summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+ .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .grid,#health,dl{grid-template-columns:1fr}
+ #status{order:4;width:100%}
+ #logout{margin-left:auto}
+ .grid article,.trend{padding:12px}
+ #summary .icon{width:48px;height:48px}
+ #summary h2{font-size:11px}
+ .bucket{min-width:12px}
+}
+@media(max-width:389px){.filters,#summary{grid-template-columns:1fr}.product{display:none}}
+
 </style>
-<header><div><div class="eyebrow"><svg aria-hidden="true" width="22" height="18" viewBox="0 0 22 18"><path d="M0 10h4v8H0zM6 4h4v14H6zM12 8h4v10h-4zM18 0h4v18h-4z"/></svg> KUJO / MCP</div><h1>Catalog analytics</h1></div>
-<p id="status" role="status" aria-live="polite">Loading private counters…</p>
-<a href="/cdn-cgi/access/logout" id="logout" title="Sign out of Cloudflare Access">Sign out</a></header>
+<header>
+ <div class="brand"><svg width="32" height="32" viewBox="0 0 1527 1536" aria-hidden="true"><path fill="#000000" fill-rule="evenodd" d="
+    M0 0 H1527 V1536 H0 Z
+    M178 234 L593 234 L593 700 L597 699 L1008 235 L1350 234 L1332 258 L594 1080 L592 1350 L294 1349 L293 427 L281 361 L260 310 L244 287 L222 264 L178 234 Z
+    M1006 721 L1036 746 L1078 789 L1118 839 L1153 894 L1181 950 L1199 997 L1213 1043 L1225 1101 L1232 1157 L1233 1234 L1222 1328 L1208 1385 L1187 1445 L1159 1503 L1139 1536 L1038 1536 L1036 1455 L1025 1383 L1002 1304 L969 1231 L930 1169 L879 1108 L821 1056 L749 1009 L1006 721 Z
+    M1010 805 L965 854 L962 862 L1011 911 L1055 969 L1094 1036 L1120 1097 L1139 1159 L1153 1232 L1157 1275 L1155 1361 L1171 1284 L1176 1221 L1171 1129 L1157 1056 L1132 981 L1100 917 L1046 841 L1010 805 Z
+  "/>
+</svg>
+Kujo</div>
+ <span class="product">MCP / Analytics</span>
+ <span id="status" role="status" aria-live="polite">Loading…</span>
+ <a href="/cdn-cgi/access/logout" id="logout" title="Sign out of Cloudflare Access"><svg aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2" />
+  <path d="M9 12h12l-3 -3" />
+  <path d="M18 15l3 -3" />
+</svg>Sign out</a>
+</header>
+<div class="title"><h1>Catalog analytics</h1><span>UTC · Today’s counts are provisional</span></div>
+<template id="report-icons"><svg data-kind="default" aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" />
+  <path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" />
+  <path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" />
+  <path d="M4 20h14" />
+</svg>
+<svg data-kind="tool" aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5" />
+</svg>
+<svg data-kind="topic" aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" />
+  <path d="M21 21l-6 -6" />
+</svg>
+<svg data-kind="item" aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" />
+  <path d="M12 12l8 -4.5" />
+  <path d="M12 12l0 9" />
+  <path d="M12 12l-8 -4.5" />
+</svg>
+<svg data-kind="profile" aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" />
+  <path d="M5 19a4 4 0 0 1 4 -4h6a4 4 0 0 1 4 4a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2" />
+</svg>
+<svg data-kind="outcome" aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+  <path d="M9 12l2 2l4 -4" />
+</svg>
+<svg data-kind="results" aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M11 6h9" />
+  <path d="M11 12h9" />
+  <path d="M12 18h8" />
+  <path d="M4 16a2 2 0 1 1 4 0c0 .591 -.5 1 -1 1.5l-3 2.5h4" />
+  <path d="M6 10v-6l-2 2" />
+</svg>
+<svg data-kind="latency" aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
+  <path d="M12 7v5l3 3" />
+</svg>
+<svg data-kind="revision" aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" />
+  <path d="M12 3l0 6" />
+  <path d="M12 15l0 6" />
+</svg>
+<svg data-kind="tool_error_reason" aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M12 9v4" />
+  <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0" />
+  <path d="M12 16h.01" />
+</svg>
+<svg data-kind="transport_rejection" aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+  <path d="M5.7 5.7l12.6 12.6" />
+</svg>
+<svg data-kind="discovery" aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M8 16l2 -6l6 -2l-2 6l-6 2" />
+  <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+  <path d="M12 3l0 2" />
+  <path d="M12 19l0 2" />
+  <path d="M3 12l2 0" />
+  <path d="M19 12l2 0" />
+</svg></template>
+<template id="metric-icons"><svg aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11" />
+</svg><svg aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M9.785 6l8.215 8.215l-2.054 2.054a5.81 5.81 0 1 1 -8.215 -8.215l2.054 -2.054" />
+  <path d="M4 20l3.5 -3.5" />
+  <path d="M15 4l-3.5 3.5" />
+  <path d="M20 9l-3.5 3.5" />
+</svg><svg aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M5.039 5.062a7 7 0 0 0 9.91 9.89m1.584 -2.434a7 7 0 0 0 -9.038 -9.057" />
+  <path d="M3 3l18 18" />
+</svg><svg aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M12 9v4" />
+  <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0" />
+  <path d="M12 16h.01" />
+</svg></template>
 <p id="reauth" hidden><a href="/analytics">Sign in again</a></p>
 <section id="controls">
 
@@ -126,20 +248,56 @@ SOFTWARE.
   <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" />
   <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" />
 </svg></button>
-</div><div class="actions"><label><input type="checkbox" id="compare" checked> Compare with previous period</label><span>UTC · Today’s counts are provisional</span></div>
+</div>
 </section>
 <main id="dashboard" hidden>
 <div class="grid" id="summary"></div>
-<article><h2>Activity over time</h2><div id="daily"></div><details><summary>Data coverage</summary><p id="coverage"></p></details></article>
+<article class="trend"><div class="section-head"><h2><svg aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M3 12h4l3 8l4 -16l3 8h4" />
+</svg>Activity over time</h2>
+<label><input type="checkbox" id="compare" autocomplete="off"> Compare with previous period</label></div><div id="daily"></div><details><summary>Data coverage</summary><p id="coverage"></p></details></article>
 <h2>Activity breakdown</h2>
 <div class="grid" id="breakdowns"></div>
-<details class="panel" open><summary>Feature usage</summary>
+<h2>Reports &amp; data</h2>
+<details class="panel"><summary><svg aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" />
+  <path d="M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" />
+  <path d="M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" />
+  <path d="M14 7l6 0" />
+  <path d="M17 4l0 6" />
+</svg>Feature usage</summary>
 <p id="feature-coverage"></p>
 <div class="grid" id="features"></div>
 </details>
-<details class="panel"><summary>Tool reliability and search coverage</summary><p>These combined counters begin with the detailed-analytics upgrade. Older totals cannot be reconstructed into these combinations. “Empty” means a search returned no results, not that a person was dissatisfied.</p><div id="details"></div></details>
-<details class="panel"><summary>Calling clients</summary><p>Initialization names and recognizable request User-Agent labels identify applications, not their underlying AI models. Unknown is explicit. No persistent identifiers or session linkage; an initialization never labels later calls. Other means an unrecognized initialization name. Generic SDK/browser headers remain Unknown.</p><div id="clients"></div></details>
-<details class="panel"><summary>Collection and backup health</summary><div id="health"></div></details>
-<details class="panel"><summary>Download your data</summary><p>Filtered exports use the applied dates and grouping. Full-history exports retain daily resolution; download totals, details and clients for the complete dataset. Current-day downloads can change while traffic arrives.</p><div id="downloads"></div></details>
-<details class="panel"><summary>How to use this</summary><p>Prioritize popular catalog areas with empty searches or errors. Item and installation-profile requests indicate interest, not actual installation or use of downstream Kujo projects. Calls and initializations are not unique people. Nonempty results do not prove relevance or task completion. Topic classification is approximate. Dispatch latency excludes network and database time. Opt-outs, quotas and outages can cause undercounting; no raw queries or individual journeys are stored.</p></details></main>
-<footer><a href="/telemetry">Telemetry notice</a><span>Aggregate counts only · No saved queries or visitor identities · Charts by Dither Kit</span></footer><script src="/analytics/app.js" defer></script></html>
+<details class="panel"><summary><svg aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" />
+  <path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" />
+  <path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" />
+  <path d="M4 20h14" />
+</svg>Tool reliability and search coverage</summary><p>Combined counters start with detailed collection. An empty search returned no results.</p><div id="details"></div></details>
+<details class="panel"><summary><svg aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" />
+  <path d="M3 19a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2" />
+  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+  <path d="M18 15.15a4 4 0 0 1 3 3.85a2 2 0 0 1 -2 2h-1" />
+</svg>Calling clients</summary><p>Client labels come from initialization names or request headers. They identify applications, not models or people. Requests are never linked across sessions.</p><div id="clients"></div></details>
+<details class="panel"><summary><svg aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" />
+  <path d="M4 6v6a8 3 0 0 0 16 0v-6" />
+  <path d="M4 12v6a8 3 0 0 0 16 0v-6" />
+</svg>Collection and backup health</summary><div id="health"></div></details>
+<details class="panel"><summary><svg aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" />
+  <path d="M7 11l5 5l5 -5" />
+  <path d="M12 4l0 12" />
+</svg>Download your data</summary><p>Applied exports use your filters and grouping. Full history includes daily totals, details and clients.</p><div id="downloads"></div></details>
+<details class="panel"><summary><svg aria-hidden="true" viewBox="0 0 24 24" class="icon">
+  <path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0" />
+  <path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0" />
+  <path d="M3 6l0 13" />
+  <path d="M12 6l0 13" />
+  <path d="M21 6l0 13" />
+</svg>How to use this</summary><dl><dt>Search quality</dt><dd>Check busy topics with high empty rates. A match does not guarantee relevance.</dd>
+<dt>Usage</dt><dd>Calls and initializations are not unique people. Item and profile requests measure interest, not installations.</dd>
+<dt>Coverage</dt><dd>Opt-outs, quotas and outages can reduce counts. Topics are approximate. Latency excludes network and database time.</dd></dl></details></main>
+<footer><b>Kujo / MCP</b><a href="/telemetry">Telemetry notice</a><span>Aggregate counts only · No saved queries or visitor identities · Charts by Dither Kit</span></footer><script src="/analytics/app.js" defer></script></html>

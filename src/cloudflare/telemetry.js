@@ -193,7 +193,7 @@ const analyticsJs = __ANALYTICS_JS__;
 const analyticsNotice = __ANALYTICS_NOTICE__;
 function analyticsResponse(body, type, status=200) {
   return new Response(body,{status,headers:{'content-type':type,'cache-control':'no-store',
-    'content-security-policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+    'content-security-policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
     'x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY',
     'x-robots-tag':'noindex, nofollow'}});
 }

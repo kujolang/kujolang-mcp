@@ -6,6 +6,12 @@ const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;r
 const day=value=>new Date(value).toISOString().slice(0,10);
 const today=()=>day(Date.now());
 const shift=(value,n)=>day(Date.parse(value+'T00:00:00Z')+n*86400000);
+function reportHeading(title,dimension){
+ const heading=node('h2',title);
+ const icon=el('report-icons').content.querySelector('[data-kind="'+dimension+'"]')||el('report-icons').content.firstElementChild;
+ heading.prepend(icon.cloneNode(true));
+ return heading;
+}
 function table(entries){
  const t=document.createElement('table'),head=document.createElement('tr');
  head.append(node('th','Category'),node('th','Calls'));
@@ -33,7 +39,7 @@ function chart(entries,label){
  const plot=document.createElement('div');plot.className='daily-chart';plot.setAttribute('role','img');plot.setAttribute('aria-label',label+' Exact counts follow.');
  const peak=Math.max(1,...entries.map(([,v])=>v));
  for(const [name,value] of entries){
-  const bar=column(value,peak,[97,227,197]);
+  const bar=column(value,peak,[6,6,6]);
   bar.title=name+': '+number(value)+' calls';
   plot.append(bar);
  }
@@ -57,10 +63,13 @@ function activity(series,partial){
   box.replaceChildren(node('p','Choose week or month grouping to chart this long range.'),exact);
   return;
  }
+ const tickCount=Math.min(6,Math.max(1,Math.floor(size/7)));
+ const ticks=new Set(Array.from({length:tickCount+1},(_,i)=>Math.round(i*(size-1)/tickCount)));
+ const tickFormat=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
  const peak=Math.max(1,...series.flatMap(s=>s.entries.map(([,v])=>v??0)));
  const readout=document.createElement('div'),plot=document.createElement('div');
  readout.className='readout';
- plot.className='activity';
+ plot.className=series.length===1?'activity single':'activity';
  const calls=v=>v==null?'No data':number(v)+(v===1?' call':' calls');
  const fields=series.map(s=>{
   const field=document.createElement('div'),count=document.createElement('strong'),dates=document.createElement('span');
@@ -96,13 +105,19 @@ function activity(series,partial){
   series.forEach((s,i)=>{
    const {count,dates,total}=fields[i];
    const [label,value]=active?(s.entries[index]||['No matching period',null]):[s.range,total];
-   count.textContent=s.label+' · '+calls(value);
+   count.textContent=series.length===1?calls(value):s.label+' · '+calls(value);
    dates.textContent=label;
   });
  }
  for(let index=0;index<size;index++){
   const button=document.createElement('button');
   button.className='bucket';
+  const selected=series[0].entries[index];
+  if(selected&&ticks.has(index)){
+   button.setAttribute('data-tick',tickFormat.format(new Date(selected[0].slice(0,10))));
+   if(index&&index<size-1)button.setAttribute('data-interior','');
+  }
+  if(selected?.[1]===null)button.setAttribute('data-unavailable','');
   const labels=series.map(s=>{
    const [label,value]=s.entries[index]||['No matching period',null];
    button.append(column(value,peak,s.color));
@@ -116,7 +131,9 @@ function activity(series,partial){
  }
  plot.addEventListener('pointerleave',()=>show());
  show();
- box.replaceChildren(readout,plot,node('small','Hover, tap or focus a column for daily or grouped counts.'),exact);
+ const gaps=series[0].entries.some(([,v])=>v===null);
+ const hint=gaps?'Hatching marks dates without collection data. ':'';
+ box.replaceChildren(readout,plot,node('small',hint+'Hover, tap or focus a column for counts.'),exact);
 }
 async function getJson(url){const r=await fetch(url,{cache:'no-store',credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error(r.status===401?'Login expired.':'Request failed.');return r.json();}
 async function pages(q,generation){const rows=[];let cursor='';do{const data=await getJson('/analytics/data?'+new URLSearchParams({...q,...(cursor?{cursor}:{})}));if(generation!==requestGeneration)throw Error('Cancelled');rows.push(...data.rows);cursor=data.next_cursor;if(rows.length>100000)throw Error('Too much detail for one view. Narrow the date range; full downloads remain available.');}while(cursor);return rows;}
@@ -173,14 +190,14 @@ async function load(){const generation=++requestGeneration;clear();el('status').
   const coveredFrom=detailed?info.state.details_since?.slice(0,10):info.first_day;
   const partial=!coveredFrom||previous.from<=coveredFrom;
   const metrics=[['Tool calls',t=>count(t,'calls','tool')],['Initializations',t=>detailed?null:count(t,'calls','initialize')],['Empty search rate',t=>search(t)?100*count(t,'search_outcome','empty')/search(t):null],['Protocol & tool errors',t=>count(t,'outcome','protocol_error')+count(t,'outcome','tool_error')]];
-  el('summary').replaceChildren();for(const [label,fn] of metrics){const a=document.createElement('article'),v=fn(nowTotals),p=fn(oldTotals),rate=label==='Empty search rate';a.append(node('h2',label));const n=node('div',v===null?'—':rate?v.toFixed(1)+'%':number(v));n.className='number';a.append(n);if(compare){const c=node('p',partial?'Previous period lacks full coverage':p===null||v===null?'No comparable observations':rate?(v-p).toFixed(1)+' percentage points vs previous':p===0?(v?'New activity; previous count 0':'No activity in either period'):((v-p)/p*100).toFixed(1)+'% vs previous');c.className='comparison';a.append(c);}el('summary').append(a);}
+  el('summary').replaceChildren();for(const [label,fn] of metrics){const a=document.createElement('article'),v=fn(nowTotals),p=fn(oldTotals),rate=label==='Empty search rate';a.append(node('h2',label));const n=node('div',v===null?'—':rate?v.toFixed(1)+'%':number(v));n.className='number';a.append(n,el('metric-icons').content.children[el('summary').children.length].cloneNode(true));if(compare){const c=node('p',partial?'Previous period lacks full coverage':p===null||v===null?'No comparable observations':rate?(v-p).toFixed(1)+' percentage points vs previous':p===0?(v?'New activity; previous count 0':'No activity in either period'):((v-p)/p*100).toFixed(1)+'% vs previous');c.className='comparison';a.append(c);}el('summary').append(a);}
   el('coverage').textContent=q.from+' through '+q.to+' UTC · '+(detailed?'Filtered detailed counters':'All retained totals')+' · earliest recorded totals '+(info.first_day||'none')+' · detailed collection started '+(info.state.details_since||'unknown')+(compare?' · previous '+previous.from+' through '+previous.to:'')+'. Missing days may reflect no traffic or collection gaps; today and the first collection day are partial.';
   const empty=count(nowTotals,'search_outcome','empty'),valid=search(nowTotals);
   el('summary').children[2].append(node('p',number(empty)+' empty of '+number(valid)+' valid search-like calls'));
-  const series=[{label:'Selected',color:[97,227,197],...timeSeries(rows,q,detailed,coveredFrom)}];
-  if(compare)series.push({label:'Previous',color:[255,175,99],...timeSeries(prior,previous,detailed,coveredFrom)});
+  const series=[{label:compare?'Selected':'Tool calls',color:[6,6,6],...timeSeries(rows,q,detailed,coveredFrom)}];
+  if(compare)series.push({label:'Previous',color:[22,70,210],...timeSeries(prior,previous,detailed,coveredFrom)});
   activity(series,partial);
-  el('breakdowns').replaceChildren();for(const [dimension,title] of [['tool','MCP tools'],['topic','Search topics'],['item','Requested catalog items'],['profile','Installation profiles'],['outcome','Outcomes'],['results','Result counts'],['latency','Dispatch latency'],['revision','Catalog revisions']]){const a=document.createElement('article');a.append(node('h2',title));const entries=Object.entries(nowTotals[dimension]||{}).sort((a,b)=>b[1]-a[1]);if(entries.length){if(['tool','topic','outcome'].includes(dimension))a.append(chart(entries.slice(0,8),title+' top eight in table order.'));a.append(table(entries));}else a.append(node('p','No recorded activity.'));el('breakdowns').append(a);}
+  el('breakdowns').replaceChildren();for(const [dimension,title] of [['tool','MCP tools'],['topic','Search topics'],['item','Requested catalog items'],['profile','Installation profiles'],['outcome','Outcomes'],['results','Result counts'],['latency','Dispatch latency'],['revision','Catalog revisions']]){const a=document.createElement('article');a.append(reportHeading(title,dimension));const entries=Object.entries(nowTotals[dimension]||{}).sort((a,b)=>b[1]-a[1]);if(entries.length){if(['tool','topic','outcome'].includes(dimension))a.append(chart(entries.slice(0,8),title+' top eight in table order.'));a.append(table(entries));}else a.append(node('p','No recorded activity.'));el('breakdowns').append(a);}
   el('features').replaceChildren();
   const start=info.state.features_since?.slice(0,10);
   const covered=start && q.to>=start;
@@ -201,7 +218,7 @@ async function load(){const generation=++requestGeneration;clear();el('status').
     ];
     for (const [dimension,title] of [...(covered?features:[]),['tool_error_reason','Tool call error reasons'],['transport_rejection','MCP transport rejections'],['discovery','MCP discovery']]) {
       const panel=node('article');
-      panel.append(node('h2',title));
+      panel.append(reportHeading(title,dimension));
       const feature=features.some(([key])=>key===dimension);
       if (!feature) panel.append(node('p','Collection started '+(info.state.error_reasons_since||'after migration 0004 is applied')+'.'));
       const values=Object.entries(nowTotals[dimension]||{}).sort((a,b)=>b[1]-a[1]);
